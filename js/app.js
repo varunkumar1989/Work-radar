@@ -2,10 +2,10 @@
 (function () {
   const E = window.WR_ENGINE, D = window.WR_DATA, V = window.WR_VIEWS, esc = V.esc;
   const $ = (s, root) => (root || document).querySelector(s);
-  const STORE = "workradar.v2";
+  const STORE = "workradar.v3";
 
   // Saved in this browser only. If storage is blocked, the app still works for this visit.
-  let saved = { changes: {}, log: [], theme: "dark" };
+  let saved = { changes: {}, log: [], theme: "light" };
   try { Object.assign(saved, JSON.parse(localStorage.getItem(STORE)) || {}); } catch (e) {}
   const save = () => { try { localStorage.setItem(STORE, JSON.stringify(saved)); } catch (e) {} };
 

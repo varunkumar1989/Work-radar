@@ -4,7 +4,7 @@
 Closer to the centre means more urgent. Everything is **Now**, **Next** or **Later**, and every item says why.
 
 ## Finish
-Modelled on calm, precise work tools such as Linear. Neutral greys, one accent, colour only for urgency. Hairline dividers instead of heavy boxes. Inter font. Type scale 12 / 13 / 14 / 16 / 22 / 28, nothing smaller than 12. Dark by default, light one click away.
+Modelled on calm, precise work tools such as Linear. Bright blue-white page, one blue accent (#2563EB), colour only for urgency. Hairline dividers instead of heavy boxes. Inter font. Type scale 12 / 13 / 14 / 16 / 22 / 28, nothing smaller than 12. Light by default, dark one click away.
 
 ## Colour
 | Role | Light | Dark | Meaning |
