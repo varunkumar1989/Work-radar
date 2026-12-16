@@ -141,23 +141,24 @@
     const orphan = m.bands.now.filter((i) => !i.owner).length;
     if (orphan) reasons.push(`${orphan} urgent item${orphan > 1 ? "s have" : " has"} no owner`);
     if (m.blocked.length) reasons.push(`${m.blocked.length} ${m.blocked.length > 1 ? "people are" : "person is"} stuck`);
-    const fresh = m.active.filter((i) => Date.parse(i.created) >= Date.parse("2026-12-16T18:00:00+05:30")).length;
-    const stat = (n, label, href) => `<a href="${href}"><b>${n}</b><span>${label}</span></a>`;
-    return `<section class="hero tone-${tone}">
-      <div class="hero-text">
-        <p class="eyebrow">Thu 17 Dec · Good morning, Priya · ${fresh} new since last evening</p>
-        <h1 tabindex="-1" id="title">Monday’s launch is <em>${word}</em>${reasons.length ? ": " + reasons.join(" and ") : ""}.</h1>
-        <div class="health">
-          <div class="gauge" style="--p:${h.score}" role="img" aria-label="Launch health ${h.score} out of 100"><b>${h.score}</b><span>health</span></div>
-          <ul>${h.parts.map((p) => `<li><a href="#/feed?tab=${p.label.includes("owner") ? "noowner" : p.label.includes("open") ? "now" : "blocked"}"><span>${p.label} × ${p.count}</span><b>−${p.points}</b></a></li>`).join("") || "<li><span>Nothing is threatening the date</span></li>"}</ul>
-        </div>
-        <div class="hero-go">${now ? '<a class="btn btn-hero" href="#/focus">Start focus mode →</a>' : ""}<button class="btn btn-glass" data-act="standup" data-key="standup">Copy standup</button><a class="btn btn-glass" href="#/search">Search <kbd>Ctrl K</kbd></a></div>
-      </div>
-      <div class="hero-radar">${radar(m)}
-        <div class="legend">${E.BANDS.map((b) => `<a href="#/feed?band=${b.id}"><i class="dot-${b.id}"></i>${b.label} <b>${m.bands[b.id].length}</b></a>`).join("")}</div>
-        <p>Closer to the centre = more urgent. Tap a dot.</p>
-      </div>
-    </section>`;
+    return `<header class="hero tone-${tone}">
+      <div><p class="eyebrow">Thursday, 17 December · Good morning, Priya</p>
+        <h1 tabindex="-1" id="title">Monday’s launch is <em>${word}</em>${reasons.length ? ": " + reasons.join(" and ") : ""}.</h1></div>
+      <div class="hero-go"><a class="btn btn-glass" href="#/search">Search <kbd>Ctrl K</kbd></a><button class="btn btn-glass" data-act="standup" data-key="standup">Copy standup</button>${now ? '<a class="btn btn-hero" href="#/focus">Start focus mode</a>' : ""}</div>
+    </header>`;
+  }
+
+  // The right-hand column: the radar, then why the health score is what it is.
+  function rail(m) {
+    const h = m.health;
+    const tab = (label) => (label.includes("owner") ? "noowner" : label.includes("open") ? "now" : "blocked");
+    return `<aside class="rail">
+      <section class="card radar-box"><div class="card-head"><h2>Radar</h2><span class="muted">Centre is most urgent</span></div>${radar(m)}
+        <div class="legend">${E.BANDS.map((b) => `<a href="#/feed?band=${b.id}"><i class="dot-${b.id}"></i>${b.label} <b>${m.bands[b.id].length}</b></a>`).join("")}</div></section>
+      <section class="card health"><div class="health-top"><div class="gauge" style="--p:${h.score}" role="img" aria-label="Launch health ${h.score} out of 100"><b>${h.score}</b></div>
+          <div><h2>Launch health</h2><p class="muted">${m.launch.done} of ${m.launch.total} tasks done, ships ${D.launch.label}</p></div></div>
+        <ul>${h.parts.map((p) => `<li><a href="#/feed?tab=${tab(p.label)}"><span>${p.label} × ${p.count}</span><b>−${p.points}</b></a></li>`).join("") || "<li><span>Nothing is threatening the date</span></li>"}</ul></section>
+    </aside>`;
   }
 
   function planCard(m) {
@@ -173,8 +174,8 @@
       <ol class="steps">${steps.map((s, n) => `<li><span class="step-n">${n + 1}</span>
         <div><a class="row-title" href="#/item/${s.id}">${esc(m.byId[s.id].title)}</a><p class="muted">${s.why}</p></div>
         <span class="move">${avatar(m, m.byId[s.id].owner, 30)}<i>→</i>${avatar(m, s.owner, 30)}<span><b>${first2(m, s.owner)}</b>${note(s.owner)}</span></span>
-        <span class="step-btns"><button class="btn btn-primary" data-act="step" data-id="${s.id}" data-who="${s.owner}">Assign</button><button class="btn" data-act="assign" data-id="${s.id}">Someone else ▾</button></span></li>`).join("")}</ol>
-      <button class="btn btn-wide" data-act="apply-plan">Apply all ${steps.length} moves</button>
+        <span class="step-btns"><button class="btn" data-act="step" data-id="${s.id}" data-who="${s.owner}">Assign</button><button class="btn" data-act="assign" data-id="${s.id}" aria-label="Choose someone else">Other ▾</button></span></li>`).join("")}</ol>
+      <button class="btn btn-primary btn-wide" data-act="apply-plan">Apply all ${steps.length} moves</button>
     </section>`;
   }
 
@@ -279,9 +280,9 @@
     const panel = ui.tab === "team" ? `<div class="split">${board(m)}${workload(m)}</div>`
       : ui.tab === "risk" ? `${whatIfCard(m, ui)}<div class="split split-even">${chains(m)}${funnel(m)}</div>`
       : `<div class="split split-even">${topFive(m)}${needsCard(m)}</div>`;
-    return hero(m) + tiles(m) + planCard(m) +
+    return hero(m) + tiles(m) + `<div class="columns"><div class="column">` + planCard(m) +
       `<div class="segmented" role="tablist" aria-label="More detail">${DASH.map(([id, label]) => `<button role="tab" aria-selected="${ui.tab === id}" data-act="tab" data-id="${id}" data-key="tab-${id}">${label}</button>`).join("")}</div>
-      <div class="panel" role="tabpanel">${panel}</div>` + (ui.log.length ? didCard(m, ui) : "");
+      <div class="panel" role="tabpanel">${panel}</div>` + (ui.log.length ? didCard(m, ui) : "") + `</div>${rail(m)}</div>`;
   };
 
   // Side panel: the essentials of one item without leaving the list.

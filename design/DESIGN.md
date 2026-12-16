@@ -4,7 +4,7 @@
 Closer to the centre means more urgent. Everything is **Now**, **Next** or **Later**, and every item says why.
 
 ## Finish
-Dark is the default, light is one click away. Calm surfaces, soft glows, one accent. The Today page shows the headline, four numbers and the plan; the rest sits behind three tabs.
+Modelled on calm, precise work tools such as Linear. Neutral greys, one accent, colour only for urgency. Hairline dividers instead of heavy boxes. Inter font. Type scale 12 / 13 / 14 / 16 / 22 / 28, nothing smaller than 12. Dark by default, light one click away.
 
 ## Colour
 | Role | Light | Dark | Meaning |
@@ -23,7 +23,7 @@ Dark is the default, light is one click away. Calm surfaces, soft glows, one acc
 Rules: urgency colours are used only for urgency. Colour is never the only signal; a word goes with it.
 
 ## Type and shape
-- Plus Jakarta Sans; system font if it cannot load.
+- Inter; system font if it cannot load.
 - Page title 28px bold, card title 16px, body 14px.
 - Cards: 16px corners, 1px border, soft shadow. 8px spacing grid.
 
