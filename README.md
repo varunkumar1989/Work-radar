@@ -6,7 +6,6 @@ A manager's morning view: work from Slack, Jira, GitHub and Email, sorted into *
 
 - **Open it:** double-click `index.html`. No install.
 - **Test it:** `node --test test/*.test.js`
-- **AI summary:** needs the app hosted on Vercel with a free Gemini key saved there as `GEMINI_API_KEY`. Without it, a rule-built summary is shown. Never put the key in a file.
 
 ## Documents
 - [Assignment brief](docs/ASSIGNMENT.md)

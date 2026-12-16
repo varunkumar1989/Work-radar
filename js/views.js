@@ -129,26 +129,6 @@
     </svg>`;
   }
 
-  /* ---------- Summary ---------- */
-  V.summaryCard = (m, s) => {
-    const loading = s.status === "loading";
-    const lines = s.status === "ai" ? s.lines.filter((l) => l.ids.every((id) => m.byId[id] && m.byId[id].status !== "done")) : E.ruleSummary(m);
-    const label = loading ? "Writing…" : s.status === "ai" ? "AI-written" : "Rule-built";
-    return `<section class="card summary" id="summary" aria-busy="${loading}">
-      <div class="card-head">
-        <h2>Morning summary <span class="chip ${s.status === "ai" ? "chip-ai" : ""}">${label}</span></h2>
-        <div class="tools">
-          <button class="btn" data-act="summary" data-key="sum" ${loading ? "disabled" : ""}>Refresh</button>
-          <button class="btn btn-primary" data-act="standup" data-key="standup">Copy standup</button>
-        </div>
-      </div>
-      ${loading ? '<div class="skel" role="status" aria-label="Writing the summary"><i></i><i></i><i></i></div>'
-        : `<ol class="sum-list">${lines.map((l) => `<li><span>${esc(l.text)}</span> <span class="chips">${l.ids.map(idChip).join("")}</span></li>`).join("")}</ol>`}
-      ${s.status === "backup" ? `<p class="note">${icon("warn", 14)} AI summary unavailable, so this one is built from the ranking rules.</p>` : ""}
-      ${s.status === "ai" && s.stale ? '<p class="note">Things have changed since this was written. Press Refresh.</p>' : ""}
-    </section>`;
-  };
-
   /* ---------- Screens ---------- */
   const first2 = (m, id) => (m.people[id] ? esc(first(m.people[id])) : "No owner");
 
@@ -170,7 +150,7 @@
           <div class="gauge" style="--p:${h.score}" role="img" aria-label="Launch health ${h.score} out of 100"><b>${h.score}</b><span>health</span></div>
           <ul>${h.parts.map((p) => `<li><span>${p.label} × ${p.count}</span><b>−${p.points}</b></li>`).join("") || "<li><span>Nothing is threatening the date</span></li>"}</ul>
         </div>
-        <div class="hero-go">${now ? '<a class="btn btn-hero" href="#/focus">Start focus mode →</a>' : ""}<a class="btn btn-glass" href="#/search">Search <kbd>Ctrl K</kbd></a></div>
+        <div class="hero-go">${now ? '<a class="btn btn-hero" href="#/focus">Start focus mode →</a>' : ""}<button class="btn btn-glass" data-act="standup" data-key="standup">Copy standup</button><a class="btn btn-glass" href="#/search">Search <kbd>Ctrl K</kbd></a></div>
       </div>
       <div class="hero-radar">${radar(m)}
         <div class="legend">${E.BANDS.map((b) => `<a href="#/feed?band=${b.id}"><i class="dot-${b.id}"></i>${b.label} <b>${m.bands[b.id].length}</b></a>`).join("")}</div>
@@ -300,7 +280,7 @@
 
   V.dashboard = (m, ui) => hero(m) +
     `<details class="howwrap"><summary>How to read this screen</summary>${howTo}</details>` +
-    V.summaryCard(m, ui.summary) + tiles(m) + planCard(m) + whatIfCard(m, ui) +
+    tiles(m) + planCard(m) + whatIfCard(m, ui) +
     `<div class="split">${board(m)}${workload(m)}</div>
      <div class="split split-even">${needsCard(m)}${topFive(m)}</div>
      <div class="split split-even">${chains(m)}${funnel(m)}</div>` +
@@ -467,13 +447,12 @@
         ${ui.log.findIndex((x) => x.id === e.id) === n ? `<button class="btn" data-act="undo" data-n="${n}">Undo</button>` : ""}</li>`).join("")}</ol></section>`
       : empty("activity", "No changes yet", "Assign, finish or snooze something and it shows up here.", '<a class="btn btn-primary" href="#/feed">Go to the priority feed</a>'));
 
-  V.help = () => head("How ranking works", "Points are added up. The total decides the group. AI never changes the order.") +
+  V.help = () => head("How ranking works", "Points are added up. The total decides the group.") +
     `<div class="tiles tiles-3">${E.BANDS.map((b) => `<div class="tile tone-${b.id === "now" ? "now" : b.id === "next" ? "next" : "later"}"><span class="tile-n">${b.label}</span><span class="tile-l">${b.min ? b.min + " points or more" : "Under 30 points"}</span><span class="tile-h">${b.hint}</span></div>`).join("")}</div>
     <div class="split split-even">
       <section class="card"><h2>The points</h2><ul class="why">${Object.values(E.RULES).map((r) => `<li><span>${r.label}</span><b>+${r.points}</b></li>`).join("")}</ul></section>
-      <section class="card"><h2>What the AI does, and does not do</h2>
-        <p>The AI reads the top items and writes a short morning summary. Each sentence must name real items, and the app checks that before showing it. If the check fails or the AI is unreachable, you see a summary built from the rules.</p>
-        <p>It never ranks, assigns, closes or messages anyone. Those are your own clicks, and each has Undo.</p>
+      <section class="card"><h2>You stay in control</h2>
+        <p>The rules only order the work. Assigning, finishing and snoozing are your own clicks, and each has Undo. The app never messages anyone.</p>
         <h2>About the data</h2><p>Kiteline, its team and every message are made up. No real Slack, Jira, GitHub or Email is connected.</p></section>
     </div>`;
 

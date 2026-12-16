@@ -2,7 +2,6 @@ const test = require("node:test");
 const assert = require("node:assert");
 const D = require("../js/data.js");
 const E = require("../js/engine.js");
-const api = require("../api/summary.js");
 
 const build = (changes) => E.build(D, changes, Date.parse(D.now));
 
@@ -38,32 +37,3 @@ test("a what-if only previews", () => {
   assert.ok(!D.people.find((p) => p.id === "arjun").away);
 });
 
-test("an AI answer that names an unknown item is rejected", () => {
-  assert.equal(E.checkSummary({ lines: [{ text: "Fix it", ids: ["PAY-999"] }] }, ["PAY-412"]), null);
-  assert.equal(E.checkSummary({ lines: [{ text: "Fix PAY-999", ids: ["PAY-412"] }] }, ["PAY-412"]), null);
-  assert.equal(E.checkSummary({ lines: [{ text: "Fix it", ids: ["PAY-412"] }] }, ["PAY-412"]).length, 1);
-});
-
-test("the helper calls the AI with rebuilt data only, and fails safely", async () => {
-  const run = async (body) => {
-    const res = { status(c) { this.code = c; return this; }, json(j) { this.body = j; return this; } };
-    await api({ method: "POST", body }, res);
-    return res;
-  };
-  const realFetch = global.fetch, realKey = process.env.GEMINI_API_KEY;
-  delete process.env.GEMINI_API_KEY;
-  assert.equal((await run({})).code, 503);
-  process.env.GEMINI_API_KEY = "test-only";
-  let sent = "";
-  global.fetch = async (url, opts) => {
-    sent = opts.body;
-    return { ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text: '{"lines":[{"text":"Act now.","ids":["MAIL-31"]}]}' }] } }] }) };
-  };
-  const good = await run({ changes: { "MAIL-31": { owner: "INJECTED TEXT" } } });
-  assert.equal(good.code, 200);
-  assert.ok(!sent.includes("INJECTED"));
-  global.fetch = async () => ({ ok: false, status: 429 });
-  assert.equal((await run({})).code, 502);
-  global.fetch = realFetch;
-  if (realKey) process.env.GEMINI_API_KEY = realKey; else delete process.env.GEMINI_API_KEY;
-});

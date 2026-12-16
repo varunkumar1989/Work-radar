@@ -25,7 +25,7 @@ Engineering managers and tech leads responsible for a team of 5–12 people, who
 Priya's morning:
 
 1. **Open** Work Radar with the first coffee.
-2. **Read** a short summary of what changed and what is at risk.
+2. **Read** the headline and health score to see what is at risk.
 3. **Scan** the *Now* list: each item says why it is there.
 4. **Open** an item to see the history, who is waiting and the suggested next step.
 5. **Act**: assign it, mark it done, or snooze it (with undo).
@@ -51,7 +51,6 @@ Targets are starting assumptions, to be checked with real users.
 | *Now* items acted on the same day | At least 70% |
 | Average time a blocker stays unowned | Halved within 4 weeks |
 | Weekly use | 4 or more mornings a week |
-| AI summary lines rated accurate | At least 90% |
 
 ## 7. MVP scope
 
@@ -59,7 +58,7 @@ Targets are starting assumptions, to be checked with real users.
 
 - One web app, desktop and mobile, with no sign-in.
 - Realistic made-up data standing in for Slack, Jira, GitHub and Email.
-- Dashboard with AI summary, priority feed (*Now / Next / Later*), search and item detail.
+- Dashboard, priority feed (*Now / Next / Later*), search and item detail.
 - Actions: assign, mark done, snooze, each with undo.
 - Empty and error states.
 
@@ -70,13 +69,13 @@ Targets are starting assumptions, to be checked with real users.
 - Sending messages or changing anything in the source tools.
 - Notifications and a native mobile app.
 
-**Version 1 limitations:** changes are saved only in the browser you use, so colleagues do not see them. The demo date is fixed so the story reads the same whenever it is opened. If the AI service is unavailable, a summary built from the same rules is shown and labelled as such.
+**Version 1 limitations:** changes are saved only in the browser you use, so colleagues do not see them. The demo date is fixed so the story reads the same whenever it is opened.
 
 ## 8. Assumptions
 
 - Managers will connect their tools if setup is read-only and quick (not tested in version 1).
 - Due date, severity, blocked time, waiting people and ownership are enough to order work sensibly.
-- Users trust a visible, fixed set of rules more than an order chosen by AI. So **rules rank; AI only summarises.**
+- Users trust a visible, fixed set of rules more than an order chosen by AI. So **fixed rules rank the work.**
 - Three groups are easier to act on than one long ranked list.
 - Made-up data is enough to judge usefulness at this stage.
 
@@ -85,7 +84,7 @@ Targets are starting assumptions, to be checked with real users.
 | Must-have | Nice-to-have |
 |---|---|
 | Dashboard with headline counts, radar and top 3 | Team load view |
-| AI summary that cites the items it used | Copy-ready standup update |
+| Copy-ready standup update | AI-written morning summary (tried, then removed from version 1) |
 | Priority feed in *Now / Next / Later* | Point-by-point "why it ranks here" breakdown |
 | Plain-language reason on every item | Keyboard shortcuts |
 | Search with filters | Activity log |

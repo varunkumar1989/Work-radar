@@ -1,4 +1,4 @@
-/* The frame: screens by address (#/...), the actions, saving, the summary request and keyboard shortcuts. */
+/* The frame: screens by address (#/...), the actions, saving and keyboard shortcuts. */
 (function () {
   const E = window.WR_ENGINE, D = window.WR_DATA, V = window.WR_VIEWS, esc = V.esc;
   const $ = (s, root) => (root || document).querySelector(s);
@@ -9,7 +9,7 @@
   try { Object.assign(saved, JSON.parse(localStorage.getItem(STORE)) || {}); } catch (e) {}
   const save = () => { try { localStorage.setItem(STORE, JSON.stringify(saved)); } catch (e) {} };
 
-  const ui = { whatIf: "", skipped: [], drawer: null, demo: "normal", search: { q: "", source: "", owner: "", status: "" }, summary: { status: "idle", lines: [] }, sel: -1, get log() { return saved.log; } };
+  const ui = { whatIf: "", skipped: [], drawer: null, demo: "normal", search: { q: "", source: "", owner: "", status: "" }, sel: -1, get log() { return saved.log; } };
 
   // What the screens are showing, including a previewed state.
   function changesNow() {
@@ -55,7 +55,6 @@
     if (moved) { ui.sel = -1; window.scrollTo(0, 0); if (title && r.name !== "search") title.focus({ preventScroll: true }); if (r.name === "search") $("#q").focus(); }
     else if (focusKey) { const el = $(`[data-key="${focusKey}"]`); if (el) el.focus({ preventScroll: true }); }
     select();
-    if (r.name === "" && ui.summary.status === "idle") askAI(false);
   }
 
   const hasPane = () => innerWidth >= 1200 && ["feed", "needs"].includes(route().name) && !!$(".pane");
@@ -65,34 +64,12 @@
     if (!el.hidden) el.innerHTML = V.drawer(m, ui.drawer);
   }
 
-  /* ---------- AI summary ---------- */
-  function paintSummary() { const el = $("#summary"); if (el) el.outerHTML = V.summaryCard(model(), ui.summary); }
-  const signature = () => model().active.map((i) => i.id + i.owner + i.status).join("|");
-  async function askAI(refresh) {
-    if (ui.summary.status === "loading") return;
-    if (ui.demo !== "normal") { ui.summary = { status: ui.demo === "noai" ? "backup" : "rules", lines: [] }; return paintSummary(); }
-    if (!location.protocol.startsWith("http")) { ui.summary = { status: "backup", lines: [] }; return paintSummary(); }
-    ui.summary = { status: "loading", lines: [] }; paintSummary();
-    try {
-      const res = await fetch("api/summary", { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ changes: saved.changes, refresh }), signal: AbortSignal.timeout(28000) });
-      if (!res.ok) throw new Error(res.status);
-      const lines = E.checkSummary(await res.json(), model().active.map((i) => i.id));
-      if (!lines) throw new Error("bad answer");
-      ui.summary = { status: "ai", lines, sig: signature() };
-    } catch (e) {
-      ui.summary = { status: "backup", lines: [] };
-    }
-    paintSummary();
-  }
-
   /* ---------- Actions, each with undo ---------- */
   function change(id, patch, text) {
     const before = saved.changes[id] ? Object.assign({}, saved.changes[id]) : null;
     saved.changes[id] = Object.assign({}, saved.changes[id], patch);
     saved.log.unshift({ id, text, at: Date.now(), before });
     saved.log = saved.log.slice(0, 50);
-    if (ui.summary.status === "ai") ui.summary.stale = signature() !== ui.summary.sig;
     save(); closeMenu(); render();
     const entry = saved.log[0];
     toast(text + " · " + id, () => undo(saved.log.indexOf(entry)));
@@ -156,16 +133,15 @@
     },
     reopen: (b) => change(b.dataset.id, { status: "todo", doneAt: null }, "Reopened"),
     undo: (b) => undo(+b.dataset.n),
-    reset: () => { saved.changes = {}; saved.log = []; ui.summary = { status: "idle", lines: [] }; save(); render(); toast("Demo reset to the start"); },
+    reset: () => { saved.changes = {}; saved.log = []; save(); render(); toast("Demo reset to the start"); },
     step: (b) => change(b.dataset.id, { owner: b.dataset.who }, "Assigned to " + D.people.find((p) => p.id === b.dataset.who).name),
     "apply-plan": () => E.plan(model()).forEach((s) => change(s.id, { owner: s.owner }, "Assigned to " + D.people.find((p) => p.id === s.owner).name)),
-    demo: (b) => { ui.demo = b.dataset.id; ui.summary = { status: "idle", lines: [] }; render(); },
+    demo: (b) => { ui.demo = b.dataset.id; render(); },
     whatif: (b) => { ui.whatIf = b.dataset.id; render(); },
     skip: (b) => { ui.skipped.push(b.dataset.id); render(); },
     "restart-focus": () => { ui.skipped = []; render(); },
     "close-drawer": () => { ui.drawer = null; drawDrawer(model()); },
-    retry: () => { ui.demo = "normal"; ui.summary = { status: "idle", lines: [] }; render(); toast("GitHub synced"); },
-    summary: () => askAI(true),
+    retry: () => { ui.demo = "normal"; render(); toast("GitHub synced"); },
     standup: async () => {
       const text = E.standupText(model());
       try { await navigator.clipboard.writeText(text); toast("Standup update copied"); }

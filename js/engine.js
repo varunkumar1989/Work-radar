@@ -1,6 +1,6 @@
 /*
   The rules. Pure functions only (no screen, no storage), so they can be tested.
-  Rules decide the order. AI never does; it only writes the summary.
+  Fixed rules decide the order.
 */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
@@ -194,34 +194,6 @@
     return steps.slice(0, 3);
   }
 
-  // The summary shown when the AI is not available. Built from the same facts, so it stays true after actions.
-  function ruleSummary(m) {
-    const lines = [];
-    const top = m.active[0];
-    if (!top) return [{ text: "Nothing is open. A good moment to plan next week.", ids: [] }];
-    lines.push({ text: `Start with "${top.title}": ${top.reason.toLowerCase().replace(/ · /g, ", ")}.`, ids: [top.id] });
-    if (m.blocked.length) {
-      const names = m.blocked.map((i) => (m.people[i.owner] ? m.people[i.owner].name.split(" ")[0] : "someone"));
-      lines.push({ text: `${[...new Set(names)].join(" and ")} ${names.length > 1 ? "are" : "is"} blocked. Clearing the blocker protects the ${m.launch.risk === "On track" ? "schedule" : "Monday launch"}.`, ids: m.blocked.slice(0, 3).map((i) => i.id) });
-    }
-    const asks = m.decisions.filter((i) => i.id !== top.id);
-    if (asks.length) lines.push({ text: `${asks.length} thing${asks.length > 1 ? "s need" : " needs"} your decision, starting with "${asks[0].title}".`, ids: asks.slice(0, 3).map((i) => i.id) });
-    const orphan = m.noOwner.filter((i) => i.id !== top.id && i.band !== "later");
-    if (orphan.length) lines.push({ text: `${orphan.length} more item${orphan.length > 1 ? "s have" : " has"} no owner yet.`, ids: orphan.slice(0, 3).map((i) => i.id) });
-    return lines;
-  }
-
-  // Check an AI answer before anyone sees it: right shape, short, and only real item ids.
-  function checkSummary(answer, allowedIds) {
-    const allowed = new Set(allowedIds);
-    if (!answer || !Array.isArray(answer.lines) || !answer.lines.length || answer.lines.length > 5) return null;
-    const ok = answer.lines.every((l) =>
-      l && typeof l.text === "string" && l.text.trim() && l.text.length <= 260 &&
-      Array.isArray(l.ids) && l.ids.length >= 1 && l.ids.length <= 4 && l.ids.every((id) => allowed.has(id)) &&
-      (l.text.match(/\b(?:PAY|PR|SL|MAIL)-\d+\b/g) || []).every((id) => allowed.has(id)));
-    return ok ? answer.lines.map((l) => ({ text: l.text.trim(), ids: l.ids })) : null;
-  }
-
   function standupText(m) {
     const name = (i) => (m.people[i.owner] ? m.people[i.owner].name.split(" ")[0] : "no owner");
     const list = (items) => items.map((i) => `- ${i.id} ${i.title} (${name(i)})`).join("\n") || "- Nothing";
@@ -238,5 +210,5 @@
     ].join("\n");
   }
 
-  return { RULES, BANDS, bandFor, build, score, SCENARIOS, whatIf, suggest, plan, ruleSummary, checkSummary, standupText };
+  return { RULES, BANDS, bandFor, build, score, SCENARIOS, whatIf, suggest, plan, standupText };
 });

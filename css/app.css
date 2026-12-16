@@ -78,23 +78,11 @@ main { flex: 1; min-width: 0; max-width: 1180px; margin: 0 auto; padding: 30px 3
 .risk-chip-At { background: var(--now-soft); color: var(--now); border-color: transparent; }
 .risk-chip-Watch { background: var(--next-soft); color: var(--next); border-color: transparent; }
 .risk-At { color: var(--now); } .risk-Watch { color: var(--next); } .risk-On { color: var(--ok); }
-.chip-ai { background: var(--brand-soft); color: var(--brand); border-color: transparent; }
 .idchip { font-family: ui-monospace, Consolas, monospace; font-weight: 600; }
 .idchip:hover { border-color: var(--brand); color: var(--brand); }
 .src { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-size: 12px; font-weight: 600; }
 .av { width: var(--s); height: var(--s); flex: none; border-radius: 50%; display: inline-grid; place-items: center; color: #fff; font-weight: 700; font-size: calc(var(--s) * .38); }
 .av-none { background: transparent; color: var(--muted); border: 1.5px dashed var(--muted); }
-
-/* Summary */
-.summary { background: linear-gradient(120deg, var(--brand-soft), var(--card) 55%); }
-.summary h2 { display: flex; align-items: center; gap: 10px; }
-.sum-list { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 7px; }
-.sum-list li::marker { color: var(--brand); font-weight: 800; }
-.chips { display: inline-flex; gap: 4px; flex-wrap: wrap; vertical-align: middle; }
-.note { display: flex; gap: 6px; align-items: center; color: var(--muted); font-size: 12px; margin-top: 10px; }
-.skel i { display: block; height: 11px; margin: 10px 0; border-radius: 6px; background: var(--line); animation: pulse 1.1s infinite alternate; }
-.skel i:nth-child(2) { width: 82%; } .skel i:nth-child(3) { width: 64%; }
-@keyframes pulse { to { opacity: .35; } }
 
 /* Tiles */
 .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
