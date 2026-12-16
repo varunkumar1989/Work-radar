@@ -1,0 +1,6 @@
+.claude/
+CLAUDE.local.md
+.env
+.env.*
+*.pem
+*.key
