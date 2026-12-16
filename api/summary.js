@@ -45,24 +45,30 @@ module.exports = async function handler(req, res) {
     JSON.stringify(items)
   ].join("\n");
 
-  try {
-    const model = process.env.GEMINI_MODEL || "gemini-flash-latest";
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "application/json" } }),
-      signal: AbortSignal.timeout(25000)
-    });
-    if (!r.ok) throw new Error("Gemini answered " + r.status);
-    const data = await r.json();
-    const answer = JSON.parse(data.candidates[0].content.parts.map((p) => p.text || "").join(""));
-    const lines = E.checkSummary(answer, items.map((i) => i.id));
-    if (!lines) throw new Error("Answer failed the checks");
-    return res.status(200).json({ lines });
-  } catch (e) {
-    console.error(e.message);
-    // A short, safe reason to help fix set-up problems. It never includes the key or the AI's text.
-    const reason = e.name === "TimeoutError" ? "Gemini took too long" : /^(Gemini answered \d+|Answer failed the checks)$/.test(e.message) ? e.message : "Unreadable answer";
-    return res.status(502).json({ error: "AI summary unavailable", reason });
+  // The light model is quicker and less often busy. The bigger one is the backup.
+  const models = [process.env.GEMINI_MODEL || "gemini-flash-lite-latest", "gemini-flash-latest"];
+  const ids = items.map((i) => i.id);
+  let failure;
+  for (const model of models) {
+    try {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "application/json" } }),
+        signal: AbortSignal.timeout(12000)
+      });
+      if (!r.ok) throw new Error("Gemini answered " + r.status);
+      const data = await r.json();
+      const answer = JSON.parse(data.candidates[0].content.parts.map((p) => p.text || "").join(""));
+      const lines = E.checkSummary(answer, ids);
+      if (!lines) throw new Error("Answer failed the checks");
+      return res.status(200).json({ lines });
+    } catch (e) {
+      console.error(model + ": " + e.message);
+      failure = e;
+    }
   }
+  // A short, safe reason to help fix set-up problems. It never includes the key or the AI's text.
+  const reason = failure.name === "TimeoutError" ? "Gemini took too long" : /^(Gemini answered \d+|Answer failed the checks)$/.test(failure.message) ? failure.message : "Unreadable answer";
+  return res.status(502).json({ error: "AI summary unavailable", reason });
 };
