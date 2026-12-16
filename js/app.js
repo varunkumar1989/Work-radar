@@ -9,28 +9,31 @@
   try { Object.assign(saved, JSON.parse(localStorage.getItem(STORE)) || {}); } catch (e) {}
   const save = () => { try { localStorage.setItem(STORE, JSON.stringify(saved)); } catch (e) {} };
 
-  const ui = { demo: "normal", search: { q: "", source: "", owner: "", status: "" }, summary: { status: "idle", lines: [] }, sel: -1, get log() { return saved.log; } };
+  const ui = { whatIf: "", skipped: [], drawer: null, demo: "normal", search: { q: "", source: "", owner: "", status: "" }, summary: { status: "idle", lines: [] }, sel: -1, get log() { return saved.log; } };
 
-  function model() {
+  // What the screens are showing, including a previewed state.
+  function changesNow() {
     let changes = saved.changes;
     if (ui.demo === "clear") changes = Object.fromEntries(D.items.map((i) => [i.id, Object.assign({}, saved.changes[i.id], { status: "done", doneAt: (saved.changes[i.id] || {}).doneAt || D.now })]));
-    return E.build(D, changes, Date.now());
+    return changes;
   }
+  const model = () => E.build(D, changesNow(), Date.now());
 
   /* ---------- Routing ---------- */
-  const NAV = [["", "Today", "today"], ["feed", "Priority feed", "feed"], ["search", "Search", "search"], ["team", "Team", "team"],
+  const NAV = [["", "Today", "today"], ["feed", "Priority feed", "feed"], ["needs", "Needs you", "bell"], ["search", "Search", "search"], ["team", "Team", "team"],
     ["done", "Done & snoozed", "done"], ["activity", "Activity", "activity"], ["help", "How ranking works", "help"]];
   function route() {
     const [path, query] = location.hash.replace(/^#\/?/, "").split("?");
     const [name, id] = path.split("/");
     return { name: name || "", id: id ? decodeURIComponent(id) : null, q: new URLSearchParams(query || "") };
   }
-  const SCREENS = { "": "dashboard", feed: "feed", search: "search", item: "item", team: "team", done: "done", activity: "activity", help: "help" };
+  window.WR_CHANGES = changesNow;
+  const SCREENS = { needs: "needs", focus: "focus", "": "dashboard", feed: "feed", search: "search", item: "item", team: "team", done: "done", activity: "activity", help: "help" };
 
   function render(moved) {
     const r = route(), m = model();
     const focusKey = document.activeElement && document.activeElement.dataset.key;
-    const counts = { feed: m.active.length, done: m.done.length + m.snoozed.length };
+    const counts = { needs: m.active.filter((i) => i.asksManager || (!i.owner && i.band === "now")).length, feed: m.active.length, done: m.done.length + m.snoozed.length };
     $("#nav").innerHTML = NAV.map(([path, label, ic]) => {
       const on = r.name === path || (r.name === "item" && path === "feed");
       return `<a href="#/${path}" ${on ? 'aria-current="page"' : ""}>${V.icon(ic)}<span>${label}</span>${counts[path] != null ? `<b>${counts[path]}</b>` : ""}</a>`;
@@ -39,13 +42,27 @@
       ? `<div class="banner banner-warn" role="alert">${V.icon("warn")}<span><b>GitHub did not sync.</b> Its items are from 8:15 am and may be out of date.</span><button class="btn" data-act="retry">Try again</button></div>` : "";
     const view = SCREENS[r.name];
     $("#main").innerHTML = banner + (view ? V[view](m, ui, r.q, r.id) : V.notFound("We can't find that page", "The address may be mistyped."));
-    $("#demo").value = ui.demo;
+    document.querySelectorAll('[data-act="demo"]').forEach((b) => b.setAttribute("aria-pressed", b.dataset.id === ui.demo));
+    drawDrawer(m);
+    $("#sources").innerHTML = "<p>Sources</p>" + D.sources.map((s) => `<a class="src-${s}" href="#/feed?source=${s}">${V.icon(s, 16)}<span>${s}</span><b>${m.all.filter((i) => i.source === s && i.status !== "done" && !i.snoozed).length}</b></a>`).join("");
+    const launch = m.all.filter((i) => i.launch), rank = { done: 0, blocked: 1 };
+    $("#launch").innerHTML = `<a href="#/feed?tab=blocked"><b>${D.launch.name} · ${D.launch.label}</b><span>${m.launch.done} of ${m.launch.total} tasks done</span>
+      <span class="segs">${launch.slice().sort((a, b) => (rank[a.status] ?? 2) - (rank[b.status] ?? 2)).map((i) => `<i class="seg-${i.status}"></i>`).join("")}</span>
+      <span class="who">${m.blocked.map((i) => `<span class="av" style="--s:22px;background:${m.people[i.owner] ? m.people[i.owner].color : "#666"}">${m.people[i.owner] ? m.people[i.owner].name[0] : "?"}</span>`).join("")}<small>${m.launch.blocked} blocked</small></span></a>`;
+    document.body.dataset.screen = r.name || "today";
     const title = $("#title");
     document.title = (title ? title.textContent : "Today") + " · Work Radar";
     if (moved) { ui.sel = -1; window.scrollTo(0, 0); if (title && r.name !== "search") title.focus({ preventScroll: true }); if (r.name === "search") $("#q").focus(); }
     else if (focusKey) { const el = $(`[data-key="${focusKey}"]`); if (el) el.focus({ preventScroll: true }); }
     select();
     if (r.name === "" && ui.summary.status === "idle") askAI(false);
+  }
+
+  const hasPane = () => innerWidth >= 1200 && ["feed", "needs"].includes(route().name) && !!$(".pane");
+  function drawDrawer(m) {
+    const el = $("#drawer");
+    el.hidden = !(ui.drawer && m.byId[ui.drawer]) || hasPane();
+    if (!el.hidden) el.innerHTML = V.drawer(m, ui.drawer);
   }
 
   /* ---------- AI summary ---------- */
@@ -108,7 +125,7 @@
       el.innerHTML = `<p>Assign ${esc(id)} to</p>` + m.team.map((p) => `<button role="menuitem" data-act="pick" data-id="${id}" data-who="${p.id}">
         <span class="av" style="--s:24px;background:${p.color}">${p.name[0]}</span><span>${esc(p.name)}<small>${p.away ? esc(p.away) : p.open.length ? p.open.length + " open" : "Has room"}</small></span>${m.byId[id].owner === p.id ? "✓" : ""}</button>`).join("");
     } else {
-      el.innerHTML = `<p>Snooze ${esc(id)} until</p>` + [["2h", "In 2 hours"], ["tomorrow", "Tomorrow, 9 am"], ["monday", "Monday, 9 am"]]
+      el.innerHTML = `<p>Snooze ${esc(id)} until</p>` + [["1h", "In 1 hour"], ["tomorrow", "Tomorrow, 9 am"], ["monday", "Monday, 9 am"]]
         .map(([k, t]) => `<button role="menuitem" data-act="sleep" data-id="${id}" data-for="${k}">${V.icon("snooze", 16)}<span>${t}</span></button>`).join("");
     }
     el.hidden = false;
@@ -118,7 +135,7 @@
     el.querySelector("button").focus();
   }
   function wakeTime(kind) {
-    if (kind === "2h") return Date.now() + 2 * 3600000;
+    if (kind === "1h") return Date.now() + 3600000;
     const ist = new Date(Date.now() + 5.5 * 3600000);
     const days = kind === "tomorrow" ? 1 : (8 - ist.getUTCDay()) % 7 || 7;
     return Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth(), ist.getUTCDate() + days, 3, 30); // 9:00 India time
@@ -140,6 +157,13 @@
     reopen: (b) => change(b.dataset.id, { status: "todo", doneAt: null }, "Reopened"),
     undo: (b) => undo(+b.dataset.n),
     reset: () => { saved.changes = {}; saved.log = []; ui.summary = { status: "idle", lines: [] }; save(); render(); toast("Demo reset to the start"); },
+    step: (b) => change(b.dataset.id, { owner: b.dataset.who }, "Assigned to " + D.people.find((p) => p.id === b.dataset.who).name),
+    "apply-plan": () => E.plan(model()).forEach((s) => change(s.id, { owner: s.owner }, "Assigned to " + D.people.find((p) => p.id === s.owner).name)),
+    demo: (b) => { ui.demo = b.dataset.id; ui.summary = { status: "idle", lines: [] }; render(); },
+    whatif: (b) => { ui.whatIf = b.dataset.id; render(); },
+    skip: (b) => { ui.skipped.push(b.dataset.id); render(); },
+    "restart-focus": () => { ui.skipped = []; render(); },
+    "close-drawer": () => { ui.drawer = null; drawDrawer(model()); },
     retry: () => { ui.demo = "normal"; ui.summary = { status: "idle", lines: [] }; render(); toast("GitHub synced"); },
     summary: () => askAI(true),
     standup: async () => {
@@ -154,6 +178,9 @@
 
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-act]");
+    // In the lists, a click on an item opens the side panel instead of leaving the page.
+    const card = e.target.closest("#main [data-row]");
+    if (card && !b && !e.ctrlKey && !e.metaKey && innerWidth > 760) { e.preventDefault(); ui.drawer = card.dataset.row; if (hasPane()) render(); else drawDrawer(model()); return; }
     if (!e.target.closest("#menu") && !(b && /^(assign|snooze)$/.test(b.dataset.act))) closeMenu();
     if (b && ACT[b.dataset.act]) ACT[b.dataset.act](b);
   });
@@ -164,8 +191,7 @@
   });
   document.addEventListener("change", (e) => {
     const t = e.target;
-    if (t.id === "demo") { ui.demo = t.value; ui.summary = { status: "idle", lines: [] }; render(); }
-    else if (t.dataset.search) { ui.search[t.dataset.search] = t.value; $("#results").innerHTML = V.searchResults(model(), ui.search); }
+    if (t.dataset.search) { ui.search[t.dataset.search] = t.value; $("#results").innerHTML = V.searchResults(model(), ui.search); }
     else if (t.dataset.filter) {
       const q = route().q;
       t.value ? q.set(t.dataset.filter, t.value) : q.delete(t.dataset.filter);
@@ -177,7 +203,7 @@
   function select() { document.querySelectorAll("[data-row]").forEach((el, n) => el.classList.toggle("sel", n === ui.sel)); }
   document.addEventListener("keydown", (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); location.hash = "#/search"; const q = $("#q"); if (q) q.focus(); return; }
-    if (e.key === "Escape") return closeMenu(true);
+    if (e.key === "Escape") { if ($("#menu").hidden && ui.drawer) ACT["close-drawer"](); return closeMenu(true); }
     if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || !$("#menu").hidden) return;
     if (e.key === "/") { e.preventDefault(); location.hash = "#/search"; return; }
     if (route().name !== "feed") return;
@@ -194,7 +220,7 @@
     if (map[e.key]) { e.preventDefault(); const b = row.querySelector(`[data-act="${map[e.key]}"]`); if (b) ACT[map[e.key]](b); }
   });
 
-  window.addEventListener("hashchange", () => { closeMenu(); render(true); });
+  window.addEventListener("hashchange", () => { ui.drawer = null; closeMenu(); render(true); });
   window.addEventListener("scroll", () => closeMenu(), { passive: true });
   // Bring snoozed items back when their time arrives.
   setInterval(() => { if ($("#menu").hidden && !/^(INPUT|SELECT)$/.test(document.activeElement.tagName) && Object.values(saved.changes).some((c) => c.snoozeUntil && Math.abs(c.snoozeUntil - Date.now()) < 60000)) render(); }, 30000);

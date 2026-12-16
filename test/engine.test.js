@@ -28,6 +28,16 @@ test("snoozed items leave the feed and come back when the time passes", () => {
   assert.ok(E.build(D, { "SL-88": { snoozeUntil: until } }, until + 1).active.some((i) => i.id === "SL-88"));
 });
 
+test("applying the recovery plan raises launch health", () => {
+  const changes = Object.fromEntries(E.plan(build()).map((s) => [s.id, { owner: s.owner }]));
+  assert.ok(build(changes).health.score > build().health.score);
+});
+
+test("a what-if only previews", () => {
+  assert.ok(E.whatIf(D, {}, "sick", Date.parse(D.now)).health.score < build().health.score);
+  assert.ok(!D.people.find((p) => p.id === "arjun").away);
+});
+
 test("an AI answer that names an unknown item is rejected", () => {
   assert.equal(E.checkSummary({ lines: [{ text: "Fix it", ids: ["PAY-999"] }] }, ["PAY-412"]), null);
   assert.equal(E.checkSummary({ lines: [{ text: "Fix PAY-999", ids: ["PAY-412"] }] }, ["PAY-412"]), null);

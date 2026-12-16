@@ -111,9 +111,10 @@
       it.reason = it.why.filter((w) => w.rule !== "medium").slice(0, 3).map((w) => w.text).join(" · ") || "Routine work";
     });
 
-    const active = all.filter((i) => i.status !== "done" && !i.snoozed)
+    const noise = all.filter((i) => i.fyi);
+    const active = all.filter((i) => i.status !== "done" && !i.snoozed && !i.fyi)
       .sort((a, b) => b.score - a.score || Date.parse(b.created) - Date.parse(a.created));
-    const done = all.filter((i) => i.status === "done").sort((a, b) => Date.parse(b.doneAt) - Date.parse(a.doneAt));
+    const done = all.filter((i) => i.status === "done" && !i.fyi).sort((a, b) => Date.parse(b.doneAt) - Date.parse(a.doneAt));
     const snoozed = all.filter((i) => i.snoozed).sort((a, b) => a.snoozeUntil - b.snoozeUntil);
     const bands = Object.fromEntries(BANDS.map((b) => [b.id, active.filter((i) => i.band === b.id)]));
     const blocked = active.filter((i) => i.status === "blocked");
@@ -138,8 +139,59 @@
     const launchBlocked = launch.filter((i) => i.status === "blocked" && !i.snoozed).length;
     const risk = launchBlocked >= 2 ? "At risk" : launchBlocked === 1 ? "Watch" : "On track";
 
-    return { all, byId, people, waiting, active, done, snoozed, bands, blocked, noOwner, decisions, team,
+    const m = { all, byId, people, waiting, active, done, snoozed, noise, bands, blocked, noOwner, decisions, team,
       launch: { total: launch.length, done: launchDone, blocked: launchBlocked, risk } };
+    m.health = health(m);
+    return m;
+  }
+
+  // Launch health: 100 minus a penalty for each thing that threatens the date. Every penalty is shown on screen.
+  function health(m) {
+    const urgent = m.bands.now;
+    const parts = [
+      ["Urgent items with no owner", 12, urgent.filter((i) => !i.owner).length],
+      ["Launch tasks blocked", 12, m.launch.blocked],
+      ["Blockers held by someone away", 10, Object.keys(m.waiting).filter((id) => { const b = m.byId[id]; return b && m.people[b.owner] && m.people[b.owner].away; }).length],
+      ["Urgent launch work still open", 4, urgent.filter((i) => i.launch && i.status !== "blocked").length]
+    ].filter((p) => p[2]).map(([label, each, count]) => ({ label, count, points: each * count }));
+    return { score: Math.max(0, 100 - parts.reduce((n, p) => n + p.points, 0)), parts };
+  }
+
+  // "What if" questions. They only preview: nothing is saved or changed.
+  const SCENARIOS = {
+    back: { label: "Nisha is back today", away: { nisha: null }, says: "Her migration can move again, so Sana is no longer waiting on someone who is away." },
+    review: { label: "The review is finished today", done: "PR-207", says: "Vikram can start the launch test straight away." },
+    sick: { label: "Arjun is off sick", away: { arjun: "Off sick" }, says: "The review Vikram is waiting for now has nobody to do it. Plan a second reviewer." }
+  };
+  function whatIf(data, changes, id, clock) {
+    const s = SCENARIOS[id];
+    const people = data.people.map((p) => (s.away && p.id in s.away ? Object.assign({}, p, { away: s.away[p.id] }) : p));
+    const next = Object.assign({}, changes);
+    if (s.done) next[s.done] = Object.assign({}, next[s.done], { status: "done", doneAt: data.now });
+    return build(Object.assign({}, data, { people }), next, clock);
+  }
+
+  // Who should take this? Right skill, not away, not blocked, lightest load.
+  function suggest(m, item, extra) {
+    const load = (p) => p.open.reduce((n, i) => n + i.score, 0) + ((extra && extra[p.id]) || 0);
+    const free = m.team.filter((p) => !p.away && !p.manager && p.id !== item.owner && !p.open.some((i) => i.status === "blocked"));
+    const fit = free.filter((p) => !item.skill || p.skill.split(" ").includes(item.skill));
+    return (fit.length ? fit : free).sort((a, b) => load(a) - load(b))[0] || null;
+  }
+
+  // The recovery plan: move blockers off people who are away, then give urgent orphans an owner.
+  function plan(m) {
+    const away = m.active.filter((i) => m.waiting[i.id] && m.people[i.owner] && m.people[i.owner].away);
+    const orphans = m.active.filter((i) => !i.owner && i.band !== "later");
+    const extra = {}, steps = [];
+    away.concat(orphans).forEach((item) => {
+      const p = suggest(m, item, extra);
+      if (!p) return;
+      extra[p.id] = (extra[p.id] || 0) + item.score;
+      const why = item.owner ? `${m.people[item.owner].name.split(" ")[0]} is away and others are waiting` : "Nobody owns it";
+      steps.push({ id: item.id, owner: p.id, why });
+    });
+    return steps.slice(0, 3);
   }
 
   // The summary shown when the AI is not available. Built from the same facts, so it stays true after actions.
@@ -186,5 +238,5 @@
     ].join("\n");
   }
 
-  return { RULES, BANDS, bandFor, build, score, ruleSummary, checkSummary, standupText };
+  return { RULES, BANDS, bandFor, build, score, SCENARIOS, whatIf, suggest, plan, ruleSummary, checkSummary, standupText };
 });

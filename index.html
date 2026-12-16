@@ -15,19 +15,22 @@
   <aside class="side">
     <a class="logo" href="#/"><span class="logo-mark" aria-hidden="true"></span><span><b>Work Radar</b><small>Kiteline · Checkout</small></span></a>
     <nav id="nav" aria-label="Screens"></nav>
+    <nav id="sources" aria-label="Sources"></nav>
+    <div id="launch"></div>
     <div class="side-foot">
-      <label for="demo">Preview a state</label>
-      <select id="demo">
-        <option value="normal">Normal day</option>
-        <option value="syncfail">Error: GitHub sync failed</option>
-        <option value="clear">Empty: all caught up</option>
-        <option value="noai">Error: AI unavailable</option>
-      </select>
+      <p id="demo-label">Preview a state</p>
+      <div class="states" role="group" aria-labelledby="demo-label">
+        <button type="button" data-act="demo" data-id="normal">Normal day</button>
+        <button type="button" data-act="demo" data-id="syncfail">Sync error</button>
+        <button type="button" data-act="demo" data-id="clear">All done</button>
+        <button type="button" data-act="demo" data-id="noai">AI is down</button>
+      </div>
       <button type="button" data-act="theme">Light / dark</button>
       <small>Demo data. Nothing is real.</small>
     </div>
   </aside>
   <main id="main" tabindex="-1"></main>
+  <aside id="drawer" class="drawer" aria-label="Item preview" hidden></aside>
   <div id="menu" class="menu" role="menu" hidden></div>
   <div id="toast" class="toast" role="status"></div>
   <script src="js/data.js"></script>

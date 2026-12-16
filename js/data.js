@@ -9,21 +9,21 @@
   const msg = (at, who, text) => ({ at, who, text });
 
   const people = [
-    { id: "priya", name: "Priya Nair", role: "Engineering Manager", color: "#4F46E5", manager: true },
-    { id: "arjun", name: "Arjun Mehta", role: "Tech Lead", color: "#0B6E86" },
-    { id: "sana", name: "Sana Iqbal", role: "Backend Engineer", color: "#9333EA" },
-    { id: "omar", name: "Omar Khan", role: "Backend Engineer", color: "#B45309" },
-    { id: "leo", name: "Leo D'Souza", role: "Frontend Engineer", color: "#157A3C" },
-    { id: "ananya", name: "Ananya Rao", role: "Frontend Engineer", color: "#BE185D" },
-    { id: "vikram", name: "Vikram Shah", role: "QA Engineer", color: "#1D4ED8" },
-    { id: "nisha", name: "Nisha Menon", role: "DevOps Engineer", color: "#7C2D12", away: "On leave till Mon" }
+    { id: "priya", skill: "lead", name: "Priya Nair", role: "Engineering Manager", color: "#4F46E5", manager: true },
+    { id: "arjun", skill: "backend lead", name: "Arjun Mehta", role: "Tech Lead", color: "#0B6E86" },
+    { id: "sana", skill: "backend", name: "Sana Iqbal", role: "Backend Engineer", color: "#9333EA" },
+    { id: "omar", skill: "backend devops", name: "Omar Khan", role: "Backend Engineer", color: "#B45309" },
+    { id: "leo", skill: "frontend", name: "Leo D'Souza", role: "Frontend Engineer", color: "#157A3C" },
+    { id: "ananya", skill: "frontend design", name: "Ananya Rao", role: "Frontend Engineer", color: "#BE185D" },
+    { id: "vikram", skill: "qa", name: "Vikram Shah", role: "QA Engineer", color: "#1D4ED8" },
+    { id: "nisha", skill: "devops", name: "Nisha Menon", role: "DevOps Engineer", color: "#7C2D12", away: "On leave till Mon" }
   ];
 
   const items = [
-    { id: "MAIL-31", source: "Email", title: "Payment page fails for saved cards",
+    { id: "MAIL-31", skill: "backend", source: "Email", title: "Payment page fails for saved cards",
       summary: "Support reports that about 1 in 8 customers paying with a saved card see an error. It started after last night's release.",
       from: "Support desk", owner: null, status: "todo", severity: "critical", customer: true, due: date(17), created: d(17, "07:40"),
-      next: "Assign an owner now. Arjun reviewed last night's release and has room.",
+      next: "Assign a backend owner now. Every hour means more failed payments.",
       thread: [msg(d(17, "07:40"), "Support desk", "Twelve tickets since 6 am. All saved-card payments."),
                msg(d(17, "08:55"), "Support desk", "Now 27 tickets. Can someone confirm this is being looked at?")] },
 
@@ -35,7 +35,7 @@
       thread: [msg(d(15, "16:00"), "Sana Iqbal", "Blocked: retry fix needs the new token table."),
                msg(d(16, "10:20"), "Sana Iqbal", "Still blocked. Nisha is out till Monday, who can run the migration?")] },
 
-    { id: "PAY-418", source: "Jira", title: "Database migration for the new token table", launch: true,
+    { id: "PAY-418", skill: "backend", source: "Jira", title: "Database migration for the new token table", launch: true,
       summary: "The migration script is written but has not been run on staging. Nisha owns it and is on leave.",
       from: "Arjun Mehta", owner: "nisha", status: "todo", severity: "high", due: date(17), created: d(14, "15:00"),
       next: "Reassign to Omar, who has run migrations before.",
@@ -57,14 +57,14 @@
       next: "Unblocks itself once PR-207 is merged.",
       thread: [msg(d(16, "09:00"), "Vikram Shah", "Test plan ready. Waiting on the guard fix.")] },
 
-    { id: "SL-88", source: "Slack", title: "Product asks: ship one-tap without Apple Pay?", launch: true,
+    { id: "SL-88", skill: "lead", source: "Slack", title: "Product asks: ship one-tap without Apple Pay?", launch: true,
       summary: "Product wants a yes or no on leaving Apple Pay out of the Monday release. Design and QA plans depend on the answer.",
       from: "Product channel", owner: "priya", status: "todo", severity: "medium", due: date(17), created: d(16, "16:10"), asksManager: true,
       next: "Reply today. Leaving it out removes three days of testing.",
       thread: [msg(d(16, "16:10"), "Ritu (Product)", "Priya, can we cut Apple Pay from Monday? Need your call by tomorrow."),
                msg(d(17, "08:30"), "Ananya Rao", "I am holding the button layout until this is decided.")] },
 
-    { id: "MAIL-35", source: "Email", title: "Bank partner needs the signed security checklist", launch: true,
+    { id: "MAIL-35", skill: "lead", source: "Email", title: "Bank partner needs the signed security checklist", launch: true,
       summary: "The bank will not switch on one-tap for live traffic without the checklist. Due tomorrow.",
       from: "Bank partner", owner: null, status: "todo", severity: "high", due: date(18), created: d(16, "12:00"), asksManager: true,
       next: "Assign Arjun to fill it in; you sign.",
@@ -82,7 +82,7 @@
       next: "Leo can review after PR-207 is out of the way.",
       thread: [msg(d(16, "08:00"), "Omar Khan", "Would help with the saved-card errors too.")] },
 
-    { id: "SL-91", source: "Slack", title: "Staging server is slow since yesterday",
+    { id: "SL-91", skill: "devops", source: "Slack", title: "Staging server is slow since yesterday",
       summary: "Pages on the test server take 20 seconds to load. It slows everyone's testing.",
       from: "Engineering channel", owner: null, status: "todo", severity: "medium", created: d(16, "11:30"),
       next: "Give it to Omar for an hour of checking.",
@@ -134,11 +134,25 @@
       next: "", thread: [] }
   ];
 
+  // Everyday chatter. It is collected too, but never asks for attention.
+  const noise = {
+    Slack: ["Team lunch on Friday?", "Happy birthday, Leo", "New emoji for shipped", "Standup notes from Wednesday", "Coffee machine is fixed", "Who has the test phone?", "Reading list: payment retries"],
+    Jira: ["Sprint board was tidied", "Comment added on an old ticket", "Estimate updated on a backlog item", "Label renamed across the project", "Old bug closed as duplicate"],
+    GitHub: ["Weekly test coverage report", "Typo fixed in the README", "Branch cleanup finished", "Build cache was refreshed", "Dependency report generated", "Draft change opened"],
+    Email: ["Holiday calendar for next year", "Office wifi maintenance on Saturday", "Cloud bill for November", "Webinar invite", "Expense claim reminder"]
+  };
+  Object.entries(noise).forEach(([source, titles]) => titles.forEach((title, n) => items.push({
+    id: ({ Slack: "SL-", Jira: "PAY-", GitHub: "PR-", Email: "MAIL-" })[source] + (100 + n),
+    source, title, summary: "For information only. No action is needed.", from: source === "Email" ? "Company mail" : "Team", owner: null,
+    status: "todo", severity: "low", fyi: true, created: d(16, "1" + (n % 8) + ":00"), next: "", thread: []
+  })));
+
   return {
     now: d(17, "09:15"),
     team: "Checkout team",
     company: "Kiteline",
     me: "priya",
+    yesterday: { now: 3, blocked: 1, noOwner: 2, done: 2 }, // made-up counts from the day before, for the trend arrows
     launch: { name: "One-tap Checkout", date: date(21), label: "Mon 21 Dec" },
     sources: ["Slack", "Jira", "GitHub", "Email"],
     people,

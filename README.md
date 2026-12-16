@@ -1,5 +1,7 @@
 # Work Radar
 
+**Live:** https://work-radar-jxzu.vercel.app
+
 A manager's morning view: work from Slack, Jira, GitHub and Email, sorted into **Now, Next and Later**, with a visible reason for each. All data is made up.
 
 - **Open it:** double-click `index.html`. No install.
@@ -13,9 +15,11 @@ A manager's morning view: work from Slack, Jira, GitHub and Email, sorted into *
 - [AI workflow](docs/AI_WORKFLOW.md)
 
 ## Two-minute demo
-1. **Today:** read the summary, then point at the radar: closer to the centre is more urgent.
-2. **Priority feed:** every item says why it is there.
-3. Open **PAY-412:** Sana is blocked by a task whose owner is on leave.
-4. Open **PAY-418** and assign it to Omar.
-5. Mark **PR-207** done: the launch test unblocks itself.
-6. **Search** "token", then show **Preview a state** for the empty and error screens.
+1. **Today:** read the headline and health score, then point at the radar: closer to the centre is more urgent.
+2. **Recovery plan:** three moves take health from 30 to 68. Apply them.
+3. **What if:** choose "Arjun is off sick" to show the risk before it happens.
+4. **Noise to signal:** 38 open updates, only 5 need the manager.
+5. **Priority feed:** click a row to see why it ranks there. Mark **PR-207** done and the launch test unblocks itself.
+6. **Search** "token", then use **Preview a state** for the empty and error screens.
+
+Start fresh with **Activity → Reset demo**.

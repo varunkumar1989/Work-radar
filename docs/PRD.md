@@ -84,11 +84,15 @@ Targets are starting assumptions, to be checked with real users.
 
 | Must-have | Nice-to-have |
 |---|---|
-| Dashboard with headline counts and top 3 | Team load view |
+| Dashboard with headline counts, radar and top 3 | Team load view |
 | AI summary that cites the items it used | Copy-ready standup update |
 | Priority feed in *Now / Next / Later* | Point-by-point "why it ranks here" breakdown |
 | Plain-language reason on every item | Keyboard shortcuts |
 | Search with filters | Activity log |
 | Item detail with history | Dark mode |
 | Assign, mark done, snooze, undo | Launch progress tracker |
-| Empty and error states | Real tool connections (after version 1) |
+| Empty and error states | Launch health score with each penalty shown |
+| Routine updates kept out of the feed | Recovery plan: suggested moves, previewed, then applied |
+| | What-if preview, blocker chains and team board |
+| | Focus mode and side-panel preview |
+| | Real tool connections (after version 1) |
