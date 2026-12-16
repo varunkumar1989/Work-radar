@@ -115,14 +115,15 @@
         const a = (quad[s] + 90 * (n + 0.5) / list.length) * Math.PI / 180;
         const r = place(it), x = (C + r * Math.cos(a)).toFixed(1), y = (C + r * Math.sin(a)).toFixed(1);
         dots += `<a href="#/item/${it.id}" class="dot-link" aria-label="${esc(it.id + ", " + it.band + ": " + it.title)}">
-          <circle cx="${x}" cy="${y}" r="${it.band === "now" ? 9 : it.band === "next" ? 7 : 6}" class="dot dot-${it.band}"/>
+          ${it.band === "now" ? `<circle cx="${x}" cy="${y}" r="9" class="ping" style="animation-delay:${(n * 0.7 + s.length * 0.3).toFixed(1)}s"/>` : ""}<circle cx="${x}" cy="${y}" r="${it.band === "now" ? 9 : it.band === "next" ? 7 : 6}" class="dot dot-${it.band}"/>
           <title>${esc(it.id + " · " + it.title + " — " + it.reason)}</title></a>`;
       });
     });
     return `<svg class="radar" viewBox="0 0 360 360" role="group" aria-label="Radar of open work. Closer to the centre is more urgent.">
       <circle cx="180" cy="180" r="168" class="ring ring-later"/><circle cx="180" cy="180" r="116" class="ring ring-next"/><circle cx="180" cy="180" r="70" class="ring ring-now"/>
       <path d="M12 180H348M180 12V348" class="axis"/>
-      <path d="M180 180L180 12A168 168 0 0 1 299 61Z" class="sweep"/>
+      <defs><linearGradient id="trail" x1="0" y1="0" x2="1" y2="0.4"><stop offset="0" class="trail-a"/><stop offset="1" class="trail-b"/></linearGradient></defs>
+      <g class="sweep-g"><path d="M180 180L180 12A168 168 0 0 1 299 61Z" class="trail" fill="url(#trail)"/><line x1="180" y1="180" x2="180" y2="12" class="beam"/></g>
       ${dots}
       <circle cx="180" cy="180" r="4" class="core"/>
       <text x="8" y="22">Slack</text><text x="352" y="22" text-anchor="end">Jira</text>
@@ -149,12 +150,23 @@
   }
 
   // The right-hand column: the radar, then why the health score is what it is.
-  function rail(m) {
+  function gameCard(g) {
+    if (!g) return "";
+    return `<section class="card game"><div class="game-top"><span class="lvl"><small>LV</small>${g.level}</span>
+        <div><h2>${esc(g.title)}</h2><p class="muted">${g.xp} XP · ${g.toNext} to level ${g.level + 1}</p></div>${g.streak > 1 ? `<span class="combo">🔥 ${g.streak}× combo</span>` : ""}</div>
+      <div class="xpbar" role="img" aria-label="${g.pct}% to the next level"><i style="width:${g.pct}%"></i></div>
+      <div class="quests"><p class="muted">Today's quests</p>${g.quests.map((q) => `<div class="quest${q.done ? " ok" : ""}"><span>${q.done ? "✓" : "○"}</span><span>${esc(q.label)}</span><b>+${q.xp}</b></div>`).join("")}</div>
+      <div class="badges">${g.badges.map((b) => `<span class="badge${b.got ? " got" : ""}" title="${esc(b.how)}"><i>${b.icon}</i>${esc(b.name)}</span>`).join("")}</div>
+    </section>`;
+  }
+
+  function rail(m, ui) {
     const h = m.health;
     const tab = (label) => (label.includes("owner") ? "noowner" : label.includes("open") ? "now" : "blocked");
     return `<aside class="rail">
       <section class="card radar-box"><div class="card-head"><h2>Radar</h2><span class="muted">Centre is most urgent</span></div>${radar(m)}
         <div class="legend">${E.BANDS.map((b) => `<a href="#/feed?band=${b.id}"><i class="dot-${b.id}"></i>${b.label} <b>${m.bands[b.id].length}</b></a>`).join("")}</div></section>
+      ${gameCard(ui && ui.game)}
       <section class="card health"><div class="health-top"><div class="gauge" style="--p:${h.score}" role="img" aria-label="Launch health ${h.score} out of 100"><b>${h.score}</b></div>
           <div><h2>Launch health</h2><p class="muted">${m.launch.done} of ${m.launch.total} tasks done, ships ${D.launch.label}</p></div></div>
         <ul>${h.parts.map((p) => `<li><a href="#/feed?tab=${tab(p.label)}"><span>${p.label} × ${p.count}</span><b>−${p.points}</b></a></li>`).join("") || "<li><span>Nothing is threatening the date</span></li>"}</ul></section>
@@ -282,7 +294,7 @@
       : `<div class="split split-even">${topFive(m)}${needsCard(m)}</div>`;
     return hero(m) + tiles(m) + `<div class="columns"><div class="column">` + planCard(m) +
       `<div class="segmented" role="tablist" aria-label="More detail">${DASH.map(([id, label]) => `<button role="tab" aria-selected="${ui.tab === id}" data-act="tab" data-id="${id}" data-key="tab-${id}">${label}</button>`).join("")}</div>
-      <div class="panel" role="tabpanel">${panel}</div>` + (ui.log.length ? didCard(m, ui) : "") + `</div>${rail(m)}</div>`;
+      <div class="panel" role="tabpanel">${panel}</div>` + (ui.log.length ? didCard(m, ui) : "") + `</div>${rail(m, ui)}</div>`;
   };
 
   // Side panel: the essentials of one item without leaving the list.

@@ -40,6 +40,7 @@
     }).join("");
     const banner = ui.demo === "syncfail"
       ? `<div class="banner banner-warn" role="alert">${V.icon("warn")}<span><b>GitHub did not sync.</b> Its items are from 8:15 am and may be out of date.</span><button class="btn" data-act="retry">Try again</button></div>` : "";
+    ui.game = game(m);
     const view = SCREENS[r.name];
     shown = screenKey();
     const open = [...document.querySelectorAll("#main details[open]")].map((el) => el.className);
@@ -53,6 +54,7 @@
       <span class="segs">${launch.slice().sort((a, b) => (rank[a.status] ?? 2) - (rank[b.status] ?? 2)).map((i) => `<i class="seg-${i.status}"></i>`).join("")}</span>
       <span class="who">${m.blocked.map((i) => `<span class="av" style="--s:22px;background:${m.people[i.owner] ? m.people[i.owner].color : "#666"}">${m.people[i.owner] ? m.people[i.owner].name[0] : "?"}</span>`).join("")}<small>${m.launch.blocked} blocked</small></span></a>`;
     $("#main").classList.toggle("enter", !!moved);
+    $("#level").innerHTML = `<span class="lvl"><small>LV</small>${ui.game.level}</span><span><b>${ui.game.title}</b><span class="xpbar"><i style="width:${ui.game.pct}%"></i></span></span>`;
     document.body.dataset.screen = r.name || "today";
     const title = $("#title");
     document.title = (title ? title.textContent : "Today") + " · Work Radar";
@@ -84,6 +86,73 @@
   }
   function startTour() { tourStep = 0; paintTour(); if (!$("#tour").open) $("#tour").showModal(); }
 
+  /* ---------- The game layer: XP, levels, quests, badges. Built only from what you did. ---------- */
+  const XP = { done: 30, urgent: 20, unblock: 25, assign: 15, plan: 50, snooze: 5 };
+  const TITLES = ["Rookie", "Firefighter", "Unblocker", "Launch captain", "Radar legend"];
+  const BADGES = [
+    ["first", "🎯", "First move", "Make any change"],
+    ["freed", "🔓", "Unblocker", "Finish something others wait on"],
+    ["planner", "🧭", "Strategist", "Apply the recovery plan"],
+    ["clear", "🏆", "Clear skies", "Empty the Now list"],
+    ["combo", "🔥", "On a roll", "Three actions within five minutes"]
+  ];
+  function points(e) {
+    const t = e.text;
+    if (t.startsWith("Recovery plan")) return XP.plan;
+    if (t.startsWith("Marked done")) return XP.done + (e.urgent ? XP.urgent : 0) + (t.includes("unblocked") ? XP.unblock : 0);
+    if (t.startsWith("Assigned")) return XP.assign + (e.urgent ? XP.urgent : 0);
+    if (t.startsWith("Snoozed")) return XP.snooze;
+    return 0;
+  }
+  function game(m) {
+    const log = saved.log, xp = log.reduce((n, e) => n + points(e), 0);
+    const level = Math.floor(xp / 100) + 1;
+    let streak = log.length ? 1 : 0;
+    for (let i = 1; i < log.length && log[i - 1].at - log[i].at < 300000; i++) streak++;
+    const got = saved.badges || [];
+    return {
+      xp, level, pct: xp % 100, toNext: 100 - (xp % 100), streak, title: TITLES[Math.min(level - 1, TITLES.length - 1)],
+      quests: [
+        { label: "Give every urgent item an owner", xp: 40, done: !m.bands.now.some((i) => !i.owner) },
+        { label: "Unblock a teammate", xp: 25, done: log.some((e) => e.text.includes("unblocked")) },
+        { label: "Clear the Now list", xp: 100, done: m.bands.now.length === 0 }
+      ],
+      badges: BADGES.map(([id, icon, name, how]) => ({ id, icon, name, how, got: got.includes(id) }))
+    };
+  }
+  function award(m, before) {
+    const g = game(m), got = saved.badges = saved.badges || [];
+    const earn = (id) => { if (got.includes(id)) return; got.push(id); const b = BADGES.find((x) => x[0] === id); setTimeout(() => toast(`${b[1]} Badge unlocked: ${b[2]}`), 1600); burst(60); };
+    if (saved.log.length) earn("first");
+    if (saved.log.some((e) => e.text.includes("unblocked"))) earn("freed");
+    if (saved.log.some((e) => e.text.startsWith("Recovery plan"))) earn("planner");
+    if (!m.bands.now.length) earn("clear");
+    if (g.streak >= 3) earn("combo");
+    if (g.level > before.level) setTimeout(() => toast(`⭐ Level up! You are now level ${g.level}: ${g.title}`), 800);
+    save();
+  }
+  // Confetti, made of small coloured pieces. Skipped when the person prefers less motion.
+  function burst(n) {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const box = document.createElement("div");
+    box.className = "confetti";
+    const colours = ["#2563EB", "#3B82F6", "#22C55E", "#F59E0B", "#EF4444", "#A855F7"];
+    for (let i = 0; i < n; i++) {
+      const p = document.createElement("i");
+      p.style.cssText = `--x:${(Math.random() * 2 - 1) * 46}vw;--y:${-30 - Math.random() * 50}vh;--r:${Math.random() * 720}deg;--d:${0.9 + Math.random() * 0.8}s;background:${colours[i % colours.length]};left:${50 + (Math.random() * 10 - 5)}%`;
+      box.appendChild(p);
+    }
+    document.body.appendChild(box);
+    setTimeout(() => box.remove(), 1900);
+  }
+  function floatXP(n) {
+    if (!n) return;
+    const el = document.createElement("div");
+    el.className = "xp-float"; el.textContent = "+" + n + " XP";
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 1300);
+  }
+
   /* ---------- Actions, each with undo ---------- */
   function change(id, patch, text) { changeMany([{ id, patch }], text); }
   function changeMany(list, text) {
@@ -93,9 +162,15 @@
       return { id, before };
     });
     const id = group[0].id;
-    saved.log.unshift({ id, group, text, at: Date.now() });
+    const m0 = model(), before = game(m0);
+    const urgent = group.some((g) => m0.byId[g.id] && m0.byId[g.id].band === "now");
+    saved.log.unshift({ id, group, text, at: Date.now(), urgent });
     saved.log = saved.log.slice(0, 50);
+    const m1 = model();
+    award(m1, before);
     save(); closeMenu(); render();
+    floatXP(points(saved.log[0]));
+    if (urgent && text.startsWith("Marked done")) burst(m1.bands.now.length ? 40 : 140);
     const entry = saved.log[0];
     toast(text + " · " + id, () => undo(saved.log.indexOf(entry)));
   }
@@ -158,7 +233,7 @@
     },
     reopen: (b) => change(b.dataset.id, { status: "todo", doneAt: null }, "Reopened"),
     undo: (b) => undo(+b.dataset.n),
-    reset: () => { saved.changes = {}; saved.log = []; save(); render(); toast("Demo reset to the start"); },
+    reset: () => { saved.changes = {}; saved.log = []; saved.badges = []; save(); render(); toast("Demo reset to the start"); },
     step: (b) => change(b.dataset.id, { owner: b.dataset.who }, "Assigned to " + D.people.find((p) => p.id === b.dataset.who).name),
     "apply-plan": () => { const steps = E.plan(model()); if (steps.length) changeMany(steps.map((s) => ({ id: s.id, patch: { owner: s.owner } })), `Recovery plan applied, ${steps.length} moves`); },
     nudge: async (b) => {

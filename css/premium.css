@@ -227,3 +227,41 @@ main, body[data-screen] main { background: radial-gradient(1100px 340px at 30% -
 .meterbar { height: 5px; }
 .cell-doing { color: var(--brand); background: var(--brand-soft); border-color: transparent; } .cell-done { color: var(--ok); background: var(--ok-soft); border-color: transparent; } .cell-review { color: var(--next); background: var(--next-soft); border-color: transparent; }
 .av { filter: saturate(.85); }
+
+/* ---------- Live radar ---------- */
+.radar .sweep-g { transform-origin: 180px 180px; animation: spin 4.5s linear infinite; }
+.radar .trail-a { stop-color: var(--brand); stop-opacity: .32; } .radar .trail-b { stop-color: var(--brand); stop-opacity: 0; }
+.radar .beam { stroke: var(--brand); stroke-width: 2; stroke-linecap: round; filter: drop-shadow(0 0 4px var(--brand)); }
+.radar .ping { fill: none; stroke: var(--now); stroke-width: 2; transform-box: fill-box; transform-origin: center; animation: ping 2.4s ease-out infinite; }
+@keyframes ping { 0% { transform: scale(1); opacity: .8; } 80%, 100% { transform: scale(2.8); opacity: 0; } }
+.radar circle.dot-now { filter: drop-shadow(0 0 5px var(--now)); }
+
+/* ---------- Game layer ---------- */
+.lvl { display: inline-grid; place-items: center; width: 42px; height: 42px; flex: none; border-radius: 12px; color: #fff; font-weight: 700; font-size: 18px; line-height: 1;
+  background: linear-gradient(140deg, #60A5FA, #2563EB 55%, #7C3AED); box-shadow: 0 8px 18px -8px rgba(37,99,235,.8), inset 0 1px 0 rgba(255,255,255,.35); }
+.lvl small { display: block; font-size: 9px; letter-spacing: .1em; opacity: .85; }
+.game { background: linear-gradient(160deg, var(--brand-soft), transparent 55%), var(--card); }
+.game-top { display: flex; gap: 12px; align-items: center; } .game-top > div { flex: 1; min-width: 0; }
+.combo { font-size: 12px; font-weight: 600; color: var(--next); background: var(--next-soft); border-radius: 999px; padding: 2px 8px; animation: pop .4s; }
+.xpbar { display: block; height: 8px; border-radius: 999px; background: var(--soft); overflow: hidden; margin-top: 14px; }
+.xpbar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #60A5FA, #2563EB, #7C3AED); background-size: 200% 100%; animation: shine 2.5s linear infinite; transition: width .6s cubic-bezier(.2,.8,.2,1); }
+@keyframes shine { to { background-position: -200% 0; } }
+.quests { margin-top: 14px; } .quests > p { font-size: 12px; margin-bottom: 4px; }
+.quest { display: flex; gap: 8px; align-items: center; font-size: 13px; padding: 5px 0; border-top: 1px solid var(--line); }
+.quest span:first-child { width: 18px; color: var(--muted); } .quest span:nth-child(2) { flex: 1; } .quest b { font-size: 12px; color: var(--brand); }
+.quest.ok span:first-child, .quest.ok b { color: var(--ok); } .quest.ok span:nth-child(2) { color: var(--muted); text-decoration: line-through; }
+.badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.badge { display: inline-flex; gap: 5px; align-items: center; font-size: 12px; font-weight: 500; padding: 3px 9px; border-radius: 999px; border: 1px dashed var(--line); color: var(--muted); filter: grayscale(1); opacity: .6; }
+.badge.got { filter: none; opacity: 1; border-style: solid; border-color: transparent; background: var(--brand-soft); color: var(--text); animation: pop .5s; }
+.badge i { font-style: normal; }
+@keyframes pop { 0% { transform: scale(.6); } 70% { transform: scale(1.12); } }
+.level { display: flex; gap: 10px; align-items: center; padding: 8px 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+.level .lvl { width: 32px; height: 32px; font-size: 14px; border-radius: 9px; } .level > span:last-child { flex: 1; font-size: 12px; color: var(--text); }
+.level .xpbar { height: 5px; margin-top: 5px; }
+.xp-float { position: fixed; z-index: 30; left: 50%; bottom: 90px; transform: translateX(-50%); font-weight: 700; font-size: 18px; color: var(--brand); text-shadow: 0 4px 16px rgba(37,99,235,.45); pointer-events: none; animation: floatup 1.2s ease-out forwards; }
+@keyframes floatup { from { opacity: 0; transform: translate(-50%, 10px) scale(.8); } 20% { opacity: 1; transform: translate(-50%, 0) scale(1.1); } to { opacity: 0; transform: translate(-50%, -60px); } }
+.confetti { position: fixed; inset: 0; z-index: 29; pointer-events: none; overflow: hidden; }
+.confetti i { position: absolute; top: 72%; width: 8px; height: 12px; border-radius: 2px; animation: fly var(--d) cubic-bezier(.15,.7,.3,1) forwards; }
+@keyframes fly { to { transform: translate(var(--x), var(--y)) rotate(var(--r)); opacity: 0; } }
+@media (max-width: 760px) { .level { display: none; } }
+@media (prefers-reduced-motion: reduce) { .radar .sweep-g, .radar .ping, .xpbar i { animation: none; } }
