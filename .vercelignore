@@ -1,0 +1,8 @@
+# Keep working documents off the public website. Only the app itself is uploaded.
+docs
+design
+test
+.claude
+CLAUDE.md
+CLAUDE.local.md
+README.md
