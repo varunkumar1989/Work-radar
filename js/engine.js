@@ -194,6 +194,32 @@
     return steps.slice(0, 3);
   }
 
+  // A ready-written message about one item. The manager copies and sends it; the app never does.
+  function nudge(m, item) {
+    const first = (p) => p.name.split(" ")[0];
+    const owner = m.people[item.owner], blocker = m.byId[item.blockedBy], holds = m.waiting[item.id] || [];
+    const due = item.due ? " It is due " + new Date(item.due + "T12:00:00+05:30").toLocaleDateString("en-GB", { weekday: "long", timeZone: "Asia/Kolkata" }) + "." : "";
+    const about = `"${item.title}" (${item.id})`;
+    let to = owner, text;
+    if (blocker && m.people[blocker.owner]) {
+      const holder = m.people[blocker.owner];
+      to = holder.away ? suggest(m, blocker) : holder;
+      text = holder.away
+        ? `${first(holder)} is away and ${about} is waiting on "${blocker.title}" (${blocker.id}). Could you take it over today?`
+        : `${about} is waiting on "${blocker.title}" (${blocker.id}). Could you get to it today?`;
+    } else if (!owner || owner.away) {
+      to = suggest(m, item);
+      text = `Could you take ${about}? ${owner ? first(owner) + " is away." : "Nobody owns it yet."}`;
+    } else if (holds.length) {
+      const names = holds.map((h) => (m.people[h.owner] ? first(m.people[h.owner]) : h.id)).join(" and ");
+      text = `${names} ${holds.length > 1 ? "are" : "is"} waiting on ${about}. Could you get to it today?`;
+    } else {
+      text = `Checking in on ${about}. How is it going, and do you need anything from me?`;
+    }
+    const me = m.team.find((p) => p.manager);
+    return { to: to ? first(to) : "the team", text: `Hi ${to ? first(to) : "team"}, ${text}${due} Thanks, ${first(me)}` };
+  }
+
   function standupText(m) {
     const name = (i) => (m.people[i.owner] ? m.people[i.owner].name.split(" ")[0] : "no owner");
     const list = (items) => items.map((i) => `- ${i.id} ${i.title} (${name(i)})`).join("\n") || "- Nothing";
@@ -210,5 +236,5 @@
     ].join("\n");
   }
 
-  return { RULES, BANDS, bandFor, build, score, SCENARIOS, whatIf, suggest, plan, standupText };
+  return { RULES, BANDS, bandFor, build, score, SCENARIOS, whatIf, suggest, plan, nudge, standupText };
 });

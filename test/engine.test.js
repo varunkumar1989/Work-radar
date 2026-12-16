@@ -37,3 +37,11 @@ test("a what-if only previews", () => {
   assert.ok(!D.people.find((p) => p.id === "arjun").away);
 });
 
+
+test("the ready-written message goes to whoever can unblock", () => {
+  const m = build();
+  const msg = E.nudge(m, m.byId["PAY-421"]);
+  assert.equal(msg.to, "Arjun");
+  assert.match(msg.text, /PR-207/);
+  assert.notEqual(E.nudge(m, m.byId["PAY-412"]).to, "Nisha");
+});

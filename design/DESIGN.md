@@ -3,6 +3,9 @@
 ## The one idea
 Closer to the centre means more urgent. Everything is **Now**, **Next** or **Later**, and every item says why.
 
+## Finish
+Dark is the default, light is one click away. Calm surfaces, soft glows, one accent. The Today page shows the headline, four numbers and the plan; the rest sits behind three tabs.
+
 ## Colour
 | Role | Light | Dark | Meaning |
 |---|---|---|---|

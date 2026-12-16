@@ -52,10 +52,11 @@
 
   const actions = (it) => {
     if (it.status === "done") return `<button class="btn" data-act="reopen" data-id="${it.id}">Reopen</button>`;
+    const message = it.fyi ? "" : `<button class="btn" data-act="nudge" data-id="${it.id}" data-key="ng-${it.id}">${icon("Email", 15)}Copy message</button>`;
     return `<button class="btn" data-act="assign" data-id="${it.id}" data-key="as-${it.id}" aria-haspopup="menu">${icon("assign", 15)}Assign</button>
       <button class="btn btn-done" data-act="done" data-id="${it.id}" data-key="dn-${it.id}">${icon("check", 15)}Done</button>
       ${it.snoozed ? `<button class="btn" data-act="wake" data-id="${it.id}">Wake now</button>`
-        : `<button class="btn" data-act="snooze" data-id="${it.id}" data-key="sn-${it.id}" aria-haspopup="menu">${icon("snooze", 15)}Snooze</button>`}`;
+        : `<button class="btn" data-act="snooze" data-id="${it.id}" data-key="sn-${it.id}" aria-haspopup="menu">${icon("snooze", 15)}Snooze</button>`}${message}`;
   };
 
   const mark = (text, q) => {
@@ -148,7 +149,7 @@
         <h1 tabindex="-1" id="title">Monday’s launch is <em>${word}</em>${reasons.length ? ": " + reasons.join(" and ") : ""}.</h1>
         <div class="health">
           <div class="gauge" style="--p:${h.score}" role="img" aria-label="Launch health ${h.score} out of 100"><b>${h.score}</b><span>health</span></div>
-          <ul>${h.parts.map((p) => `<li><span>${p.label} × ${p.count}</span><b>−${p.points}</b></li>`).join("") || "<li><span>Nothing is threatening the date</span></li>"}</ul>
+          <ul>${h.parts.map((p) => `<li><a href="#/feed?tab=${p.label.includes("owner") ? "noowner" : p.label.includes("open") ? "now" : "blocked"}"><span>${p.label} × ${p.count}</span><b>−${p.points}</b></a></li>`).join("") || "<li><span>Nothing is threatening the date</span></li>"}</ul>
         </div>
         <div class="hero-go">${now ? '<a class="btn btn-hero" href="#/focus">Start focus mode →</a>' : ""}<button class="btn btn-glass" data-act="standup" data-key="standup">Copy standup</button><a class="btn btn-glass" href="#/search">Search <kbd>Ctrl K</kbd></a></div>
       </div>
@@ -165,7 +166,7 @@
     const changes = Object.assign({}, window.WR_CHANGES());
     steps.forEach((s) => (changes[s.id] = Object.assign({}, changes[s.id], { owner: s.owner })));
     const after = E.build(D, changes, Date.now());
-    const note = (id) => { const p = after.team.find((x) => x.id === id); return p ? `<small class="state-${p.state}">${p.label} after</small>` : ""; };
+    const note = (id) => { const p = after.team.find((x) => x.id === id); return p ? `<small class="muted">will have ${p.open.length} item${p.open.length === 1 ? "" : "s"}</small>` : ""; };
     return `<section class="card plan">
       <div class="card-head"><div><h2>Recovery plan</h2><p class="muted">${steps.length} suggested moves. Right skill, lightest load. You decide.</p></div>
         <div class="delta" aria-label="Launch health goes from ${m.health.score} to ${after.health.score}"><span>${m.health.score}</span><i>→</i><b>${after.health.score}</b><small>launch health</small></div></div>
@@ -185,7 +186,7 @@
       const diff = n - was;
       const trend = diff ? `<span class="trend ${(diff > 0) === goodUp ? "good" : "bad"}">${diff > 0 ? "▲" : "▼"} ${Math.abs(diff)} vs yesterday</span>` : '<span class="trend">Same as yesterday</span>';
       return `<a class="tile tone-${tone}" href="${href}"><span class="tile-n">${n}</span><span class="tile-l">${label}</span>${trend}<span class="tile-h">${hint}</span>
-        <span class="tile-extra">${extra || `<span class="dots">${Array.from({ length: 12 }, (_, i) => `<i class="${i < n ? "full" : ""}"></i>`).join("")}</span>`}</span></a>`;
+        ${extra ? `<span class="tile-extra">${extra}</span>` : ""}</a>`;
     };
     return `<div class="tiles">
       ${tile(m.bands.now.length, y.now, false, "Need you now", m.bands.now.filter((i) => i.due === D.now.slice(0, 10)).length + " due today", "#/feed?tab=now", "now")}
@@ -241,11 +242,6 @@
         <p>${s ? s.says : "Pick a change to see its effect on the launch before you decide anything."}</p></div></section>`;
   }
 
-  const howTo = `<ol class="howto" aria-label="How to read this screen">
-    <li><b>1</b><span><strong>See the risk.</strong> The score and radar show how bad today is.</span></li>
-    <li><b>2</b><span><strong>Fix the big things.</strong> Apply the recovery plan, or try a what-if.</span></li>
-    <li><b>3</b><span><strong>Clear the rest.</strong> Work down “Start here”. Every item says why.</span></li></ol>`;
-
   function board(m) {
     const cols = [["blocked", "Blocked"], ["todo", "Not started"], ["doing", "In progress"], ["review", "In review"], ["done", "Done"]];
     const listFor = (p, s) => (s === "done" ? m.done : m.active).filter((i) => (p ? i.owner === p.id : i.owner) && i.status === s);
@@ -262,7 +258,7 @@
     const node = (i) => `<a class="node band-edge-${i.band}" href="#/item/${i.id}">${avatar(m, i.owner, 26)}<span><b>${first2(m, i.owner)}</b><small>${esc(i.title)}</small></span></a>`;
     const list = Object.keys(m.waiting).map((id) => m.byId[id]).filter((i) => i && i.status !== "done");
     return `<section class="card"><div class="card-head"><h2>Blocker chains</h2><span class="muted">Fix the left to free the right</span></div>
-      ${list.map((i) => `<div class="link-chain">${node(i)}<span class="arrow">holds up →</span>${m.waiting[i.id].map(node).join("")}</div>`).join("")
+      ${list.map((i) => `<div class="link-chain">${node(i)}<span class="arrow">holds up → <button class="linkbtn" data-act="nudge" data-id="${m.waiting[i.id][0].id}">Copy message</button></span>${m.waiting[i.id].map(node).join("")}</div>`).join("")
         || empty("check", "No one is stuck", "Nothing is holding anyone up.")}</section>`;
   }
 
@@ -278,13 +274,15 @@
       <p class="muted">${m.noise.filter((i) => i.status !== "done").length} routine updates are kept out of your feed. Search still finds them.</p></section>`;
   }
 
-  V.dashboard = (m, ui) => hero(m) +
-    `<details class="howwrap"><summary>How to read this screen</summary>${howTo}</details>` +
-    tiles(m) + planCard(m) + whatIfCard(m, ui) +
-    `<div class="split">${board(m)}${workload(m)}</div>
-     <div class="split split-even">${needsCard(m)}${topFive(m)}</div>
-     <div class="split split-even">${chains(m)}${funnel(m)}</div>` +
-    didCard(m, ui);
+  const DASH = [["priorities", "Priorities"], ["team", "Team"], ["risk", "Risks & what-if"]];
+  V.dashboard = (m, ui) => {
+    const panel = ui.tab === "team" ? `<div class="split">${board(m)}${workload(m)}</div>`
+      : ui.tab === "risk" ? `${whatIfCard(m, ui)}<div class="split split-even">${chains(m)}${funnel(m)}</div>`
+      : `<div class="split split-even">${topFive(m)}${needsCard(m)}</div>`;
+    return hero(m) + tiles(m) + planCard(m) +
+      `<div class="segmented" role="tablist" aria-label="More detail">${DASH.map(([id, label]) => `<button role="tab" aria-selected="${ui.tab === id}" data-act="tab" data-id="${id}" data-key="tab-${id}">${label}</button>`).join("")}</div>
+      <div class="panel" role="tabpanel">${panel}</div>` + (ui.log.length ? didCard(m, ui) : "");
+  };
 
   // Side panel: the essentials of one item without leaving the list.
   V.drawer = (m, id) => {
@@ -397,7 +395,8 @@
     const it = m.byId[id];
     if (!it) return V.notFound("That item does not exist", "It may have been typed wrong.");
     const owner = person(m, it.owner), blocker = m.byId[it.blockedBy], holds = m.waiting[it.id] || [];
-    return `<a class="link back" href="#/feed">← Priority feed</a>` +
+    const at = m.active.indexOf(it), nextUp = at >= 0 ? m.active[at + 1] : null;
+    return `<div class="pager"><a class="link" href="#/feed" data-act="back">← Back</a>${nextUp ? `<a class="link" href="#/item/${nextUp.id}">Next: ${esc(nextUp.title)} →</a>` : ""}</div>` +
       head(it.title, `${it.status === "done" ? '<span class="chip chip-done">Done</span>' : bandChip(it.band)} <span class="chip">${statusWord[it.status]}</span> ${src(it.source)} <span>${it.id}</span> <span>from ${esc(it.from)}</span>`) +
       `<div class="actionbar">${actions(it)}</div>` +
       (it.snoozed ? `<p class="banner">${icon("snooze")} Snoozed until ${esc(when(it.snoozeUntil))}.</p>` : "") +
@@ -431,7 +430,7 @@
 
   V.team = (m) => head("Team", "Who is stuck, who has room, and who others are waiting on.") + board(m) +
     `<div class="grid">${m.team.map((p) => `<article class="card person">
-      <div class="person-top">${avatar(m, p.id, 44)}<div><h2>${esc(p.name)}</h2><p class="muted">${p.role}</p></div><span class="chip state-chip state-${p.state}">${esc(p.label)}</span></div>
+      <div class="person-top">${avatar(m, p.id, 44)}<div><h2><a class="who-link" href="#/feed?owner=${p.id}">${esc(p.name)}</a></h2><p class="muted">${p.role}</p></div><span class="chip state-chip state-${p.state}">${esc(p.label)}</span></div>
       <p class="muted">${p.open.length} open${p.holds ? ` · ${p.holds} waiting on ${esc(first(p))}` : ""}</p>
       ${p.open.map((i) => `<a class="mini" href="#/item/${i.id}"><i class="dot-${i.band}"></i><span>${esc(i.title)}</span></a>`).join("") || '<p class="muted">Nothing open.</p>'}
     </article>`).join("")}</div>`;
@@ -444,10 +443,10 @@
   V.activity = (m, ui) => head("Activity", "Every change you made. Nothing is sent to anyone.", ui.log.length ? '<button class="btn" data-act="reset">Reset demo</button>' : "") +
     (ui.log.length ? `<section class="card"><ol class="timeline">${ui.log.map((e, n) => `<li><b>${esc(e.text)}</b><time>${esc(when(e.at))}</time>
         <p>${idChip(e.id)} ${esc(m.byId[e.id].title)}</p>
-        ${ui.log.findIndex((x) => x.id === e.id) === n ? `<button class="btn" data-act="undo" data-n="${n}">Undo</button>` : ""}</li>`).join("")}</ol></section>`
+        ${!ui.log.slice(0, n).some((x) => (x.group || [x]).some((a) => (e.group || [e]).some((b) => a.id === b.id))) ? `<button class="btn" data-act="undo" data-n="${n}">Undo</button>` : ""}</li>`).join("")}</ol></section>`
       : empty("activity", "No changes yet", "Assign, finish or snooze something and it shows up here.", '<a class="btn btn-primary" href="#/feed">Go to the priority feed</a>'));
 
-  V.help = () => head("How ranking works", "Points are added up. The total decides the group.") +
+  V.help = () => head("How ranking works", "Points are added up. The total decides the group.", '<button class="btn" data-act="tour">Show me around</button>') +
     `<div class="tiles tiles-3">${E.BANDS.map((b) => `<div class="tile tone-${b.id === "now" ? "now" : b.id === "next" ? "next" : "later"}"><span class="tile-n">${b.label}</span><span class="tile-l">${b.min ? b.min + " points or more" : "Under 30 points"}</span><span class="tile-h">${b.hint}</span></div>`).join("")}</div>
     <div class="split split-even">
       <section class="card"><h2>The points</h2><ul class="why">${Object.values(E.RULES).map((r) => `<li><span>${r.label}</span><b>+${r.points}</b></li>`).join("")}</ul></section>

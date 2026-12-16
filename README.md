@@ -15,10 +15,10 @@ A manager's morning view: work from Slack, Jira, GitHub and Email, sorted into *
 
 ## Two-minute demo
 1. **Today:** read the headline and health score, then point at the radar: closer to the centre is more urgent.
-2. **Recovery plan:** three moves take health from 30 to 68. Apply them.
-3. **What if:** choose "Arjun is off sick" to show the risk before it happens.
-4. **Noise to signal:** 38 open updates, only 5 need the manager.
-5. **Priority feed:** click a row to see why it ranks there. Mark **PR-207** done and the launch test unblocks itself.
-6. **Search** "token", then use **Preview a state** for the empty and error screens.
+2. **Recovery plan:** three moves take health from 30 to 68. Apply them, then show the single Undo.
+3. **Risks & what-if tab:** choose "Arjun is off sick" to show the risk before it happens.
+4. **Priority feed:** click a row to see why it ranks there. Press **Copy message** on a blocked item.
+5. Mark **PR-207** done and the launch test unblocks itself.
+6. **Search** "token", then press **Sync error** and **All done** to show those states.
 
-Start fresh with **Activity → Reset demo**.
+Press **?** for the in-app tour. Start fresh with **Activity → Reset demo**.

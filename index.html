@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="light">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -9,6 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
   <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/premium.css">
 </head>
 <body>
   <a class="skip" href="#main" onclick="event.preventDefault();document.getElementById('main').focus()">Skip to content</a>
@@ -20,16 +21,17 @@
     <div class="side-foot">
       <p id="demo-label">Preview a state</p>
       <div class="states" role="group" aria-labelledby="demo-label">
-        <button type="button" data-act="demo" data-id="normal">Normal day</button>
+        <button type="button" data-act="demo" data-id="normal">Normal</button>
         <button type="button" data-act="demo" data-id="syncfail">Sync error</button>
         <button type="button" data-act="demo" data-id="clear">All done</button>
       </div>
       <button type="button" data-act="theme">Light / dark</button>
-      <small>Demo data. Nothing is real.</small>
+      <small>Demo data. Press ? for a tour.</small>
     </div>
   </aside>
   <main id="main" tabindex="-1"></main>
   <aside id="drawer" class="drawer" aria-label="Item preview" hidden></aside>
+  <dialog id="tour" class="tour" aria-label="Quick tour"></dialog>
   <div id="menu" class="menu" role="menu" hidden></div>
   <div id="toast" class="toast" role="status"></div>
   <script src="js/data.js"></script>
