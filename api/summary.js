@@ -51,7 +51,7 @@ module.exports = async function handler(req, res) {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": key },
       body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "application/json" } }),
-      signal: AbortSignal.timeout(8000)
+      signal: AbortSignal.timeout(25000)
     });
     if (!r.ok) throw new Error("Gemini answered " + r.status);
     const data = await r.json();
@@ -61,6 +61,8 @@ module.exports = async function handler(req, res) {
     return res.status(200).json({ lines });
   } catch (e) {
     console.error(e.message);
-    return res.status(502).json({ error: "AI summary unavailable" });
+    // A short, safe reason to help fix set-up problems. It never includes the key or the AI's text.
+    const reason = e.name === "TimeoutError" ? "Gemini took too long" : /^(Gemini answered \d+|Answer failed the checks)$/.test(e.message) ? e.message : "Unreadable answer";
+    return res.status(502).json({ error: "AI summary unavailable", reason });
   }
 };

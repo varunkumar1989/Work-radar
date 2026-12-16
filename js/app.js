@@ -58,7 +58,7 @@
     ui.summary = { status: "loading", lines: [] }; paintSummary();
     try {
       const res = await fetch("api/summary", { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ changes: saved.changes, refresh }), signal: AbortSignal.timeout(9000) });
+        body: JSON.stringify({ changes: saved.changes, refresh }), signal: AbortSignal.timeout(28000) });
       if (!res.ok) throw new Error(res.status);
       const lines = E.checkSummary(await res.json(), model().active.map((i) => i.id));
       if (!lines) throw new Error("bad answer");
