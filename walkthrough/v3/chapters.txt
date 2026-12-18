@@ -1,25 +1,25 @@
 0:02 Welcome
 0:13 The sign-in page
-0:24 Signing in with a work email
+0:25 Signing in with a work email
 0:30 Quick tour
-0:36 Today: what's at risk
-0:48 The radar
-0:57 Launch tracks
-1:09 AI morning brief, checked
-1:23 Recovery plan and undo
-1:33 What-if: someone away
-1:43 Priority feed cards
-1:52 Status and assign
-2:00 Item page: why it ranks
-2:10 Handoffs between teams
-2:21 The 20-person team
-2:29 Who is blocked
-2:36 AI brief insights
-2:47 Reports and stand-up
-3:00 Dashboard: Slack, Jira, GitHub, Email
-3:11 Dark mode
-3:16 Sign out
-3:22 Phone app: sign in
-3:30 Phone: feed, handoffs, team
+0:37 Today: what's at risk
+0:49 The radar
+0:58 Launch tracks
+1:10 AI morning brief, checked
+1:24 Recovery plan and undo
+1:34 What-if: someone away
+1:45 Priority feed cards
+1:53 Status and assign (CEO login)
+2:02 Item page: why it ranks
+2:11 Handoffs between teams
+2:23 The 20-person team
+2:31 Who is blocked
+2:37 AI brief insights
+2:48 Reports and stand-up
+3:01 Dashboard: Slack, Jira, GitHub, Email
+3:12 Dark mode
+3:17 Sign out
+3:23 Phone app: sign in
+3:31 Phone: feed, handoffs, team
 3:38 Install to the home screen
-3:47 Wrap-up
+3:48 Wrap-up
