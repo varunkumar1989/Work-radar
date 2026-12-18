@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Skillnavora · Work Radar</title>
+<meta name="description" content="Skillnavora Work Radar shows which work is stuck between teams, what it holds up, and who should act first.">
+<meta name="theme-color" content="#1D5C4F">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%231D5C4F'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%23F4F1EA'/%3E%3C/svg%3E">
+<script>
+  /* Apply the saved theme before the page paints, so there is no flash. */
+  (function () {
+    try {
+      var t = localStorage.getItem("skillnavora-theme");
+      if (!t) t = window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      document.documentElement.dataset.theme = t;
+    } catch (e) { document.documentElement.dataset.theme = "light"; }
+  })();
+</script>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="out">
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="shell">
+  <aside class="side" aria-label="Sidebar">
+    <div class="brand">
+      <span class="mark" aria-hidden="true"></span>
+      <div><strong>Skillnavora</strong><small>Work Radar</small></div>
+    </div>
+    <nav class="nav" aria-label="Main"><div class="tabs" id="nav-list"></div></nav>
+    <div class="side-card" id="side-project"></div>
+  </aside>
+
+  <div class="content">
+    <header class="top">
+      <div class="crumb"><small id="company"></small><strong id="crumb">Today</strong></div>
+      <div class="tools">
+        <button class="ghost icon" id="theme" aria-label="Switch to dark theme" title="Light / dark (T)"></button>
+        <div class="who" id="who"></div>
+        <button class="ghost" id="reset">Reset demo</button>
+        <button class="ghost" id="signout">Sign out</button>
+      </div>
+    </header>
+
+    <main id="main" tabindex="-1"></main>
+
+    <footer class="foot">Skillnavora Work Radar · demo with made-up data. Changes are saved in this browser only. Nothing is sent to anyone. Shortcuts: / search · N new task · T theme · ? tour</footer>
+  </div>
+</div>
+
+<nav class="tabbar" id="tabbar" aria-label="Main (phone)"></nav>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div id="layer"></div>
+
+<script src="js/data.js"></script>
+<script src="js/rules.js"></script>
+<script src="js/summary.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

@@ -19,3 +19,12 @@ walkthrough/full/*.mp4
 walkthrough/full/*.png
 walkthrough/full/*.log
 walkthrough/full/list.txt
+walkthrough/v2/clips/
+walkthrough/v2/slides/
+walkthrough/v2/audio/
+walkthrough/v2/shots/
+walkthrough/v2/*.mp4
+walkthrough/v2/*.png
+walkthrough/v2/*.log
+walkthrough/v2/list.txt
+walkthrough/v2/__pycache__/

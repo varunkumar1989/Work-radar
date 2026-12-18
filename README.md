@@ -1,6 +1,9 @@
 # Work Radar
 
-**Live:** https://work-radar-jxzu.vercel.app  
+> **New: Skillnavora Work Radar (v2)**, the version for submission. Work stuck between teams, sign-in to sign-out, light and dark themes, and a checked AI brief.  
+> **Live:** https://work-radar-jxzu.vercel.app/work-radar-v2/ · **Video:** https://work-radar-jxzu.vercel.app/work-radar-v2/video/ · **Code and docs:** [`work-radar-v2/`](work-radar-v2/), PDFs in [`docs/submission-v2/`](docs/submission-v2/)
+
+**Version 1 live:** https://work-radar-jxzu.vercel.app  
 **Walkthrough video (5½ min, with voice-over):** https://work-radar-jxzu.vercel.app/video/
 
 A manager's morning view: work from Slack, Jira, GitHub and Email, sorted into **Now, Next and Later**, with a visible reason for each. All data is made up.
