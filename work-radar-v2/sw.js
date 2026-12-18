@@ -1,6 +1,6 @@
 /* Offline helper for the Work Radar phone app. The app's own files are kept so it opens without a connection;
    the AI brief helper (/api/...) always goes to the network and is never stored. */
-var CACHE = "work-radar-v3";
+var CACHE = "work-radar-v4";
 var FILES = ["./", "index.html", "css/style.css", "js/data.js", "js/rules.js", "js/summary.js", "js/app.js", "manifest.webmanifest",
   "assets/skillnavora-logo.svg", "assets/icon-192.png", "assets/icon-512.png",
   "assets/banners/feed.jpg", "assets/banners/handoffs.jpg", "assets/banners/team.jpg", "assets/banners/brief.jpg", "assets/banners/reports.jpg"];

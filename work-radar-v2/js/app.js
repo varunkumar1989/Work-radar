@@ -777,7 +777,7 @@
       "<path d='M40 72 A40 40 0 0 1 120 72' fill='none' stroke='#DCE6F8' stroke-width='12' stroke-linecap='round'/>" +
       "<path d='M40 72 A40 40 0 0 1 104 40' fill='none' stroke='#2563EB' stroke-width='12' stroke-linecap='round'/><circle cx='80' cy='72' r='6' fill='#0F1B33'/></svg>";
   }
-  var LOGO = "<img class='logo' src='assets/skillnavora-logo.svg' alt='Skillnavora logo'>";
+  var LOGO = "";
   function login(m) {
     var mode = ui.auth || "signin";
     var teams = Object.keys(m.teams);
@@ -803,7 +803,7 @@
       "<button class='btn primary wide' type='submit'>Create account and enter</button></form>" +
       "<p class='swap'>Already have an account? <button type='button' class='link-btn' data-act='auth' data-id='signin'>Sign in</button></p>";
     return "<section class='login'>" +
-      "<div class='login-left'><div class='login-brand'>" + LOGO + "<span><b>Work Radar</b><small>Skillnavora</small></span></div>" +
+      "<div class='login-left'><div class='login-brand'><span><b>Work Radar</b><small>Skillnavora</small></span></div>" +
       radar(m, { label: "Team radar preview: closer to the centre means more urgent" }) +
       "<h2>Know what needs your decision before the day begins</h2>" +
       "<p>Work Radar ranks the work across your teams with fixed rules you can check, so you act on the right thing first.</p>" +
