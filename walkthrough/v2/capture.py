@@ -67,5 +67,6 @@ with sync_playwright() as p:
     scroll_to(ph, ".brief-card", 70); ph.screenshot(path="shots/m_brief.png")
     ph.locator(".tabbar button", has_text="Priority feed").click(); ph.wait_for_timeout(300); ph.evaluate("window.scrollTo(0,0)"); ph.screenshot(path="shots/m_feed.png")
     ph.locator(".tabbar [data-act=more]").click(); ph.wait_for_timeout(250); ph.screenshot(path="shots/m_more.png")
+    ph.locator(".sheet button", has_text="Install the phone app").click(); ph.wait_for_timeout(300); ph.screenshot(path="shots/m_install.png")
     b.close()
 print("done")

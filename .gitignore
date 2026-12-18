@@ -28,3 +28,13 @@ walkthrough/v2/*.png
 walkthrough/v2/*.log
 walkthrough/v2/list.txt
 walkthrough/v2/__pycache__/
+walkthrough/v3/rec/
+walkthrough/v3/audio/
+walkthrough/v3/parts/
+walkthrough/v3/sct/
+walkthrough/v3/*.mp4
+walkthrough/v3/*.png
+walkthrough/v3/*.log
+walkthrough/v3/marks.json
+walkthrough/v3/__pycache__/
+walkthrough/v2/photos/
