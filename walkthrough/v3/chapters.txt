@@ -1,9 +1,9 @@
-0:02 Welcome
-0:13 The sign-in page
-0:25 Signing in with a work email
-0:30 Quick tour
+0:03 Welcome
+0:14 The sign-in page
+0:26 Signing in with a work email
+0:31 Quick tour
 0:37 Today: what's at risk
-0:49 The radar
+0:50 The radar
 0:58 Launch tracks
 1:10 AI morning brief, checked
 1:24 Recovery plan and undo
