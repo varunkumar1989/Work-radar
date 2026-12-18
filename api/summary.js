@@ -36,21 +36,23 @@ module.exports = async function handler(req, res) {
   const ctx = S.context(m, D);
   const prompt = S.buildPrompt(m, D);
 
-  // The light model is quicker and less often busy; the bigger one is the backup.
-  // Each model is asked first with the least "thinking" (slow thinking pushed answers past the time limit).
-  // If a model refuses that setting, it is asked again without it.
-  const models = [process.env.GEMINI_MODEL || "gemini-flash-lite-latest", "gemini-flash-latest"];
-  const tries = [];
-  models.forEach((model) => { tries.push({ model, thinking: { thinkingLevel: "minimal" } }, { model, thinking: null }); });
+  // The light model is quick (about 2 seconds) and is asked twice, because the strict check sometimes
+  // rejects a good answer. The bigger model is the backup. "Thinking" is kept low: slow thinking pushed
+  // answers past the time limit. Each model accepts a different lowest setting, hence "minimal" and "low".
+  const lite = process.env.GEMINI_MODEL || "gemini-flash-lite-latest";
+  const tries = [
+    { model: lite, thinking: { thinkingLevel: "minimal" } },
+    { model: lite, thinking: { thinkingLevel: "minimal" } },
+    { model: "gemini-flash-latest", thinking: { thinkingLevel: "low" } }
+  ];
   const started = Date.now();
   const notes = [];
   for (const t of tries) {
     const left = 25000 - (Date.now() - started); // the browser gives up after 28 seconds
     if (left < 3000) break;
-    if (!t.thinking && notes.length && !notes[notes.length - 1].refusedSetting) continue; // only retry when the setting was refused
     try {
       const config = { responseMimeType: "application/json", temperature: 0.3, maxOutputTokens: 800 };
-      if (t.thinking) config.thinkingConfig = t.thinking;
+      config.thinkingConfig = t.thinking;
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(t.model)}:generateContent`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-goog-api-key": key },
@@ -73,9 +75,9 @@ module.exports = async function handler(req, res) {
     } catch (e) {
       console.error(t.model + ": " + e.message);
       const why = e.name === "TimeoutError" ? "took too long" : /^(Gemini answered|Answer failed the checks)/.test(e.message) ? e.message : "unreadable answer";
-      notes.push({ text: t.model + (t.thinking ? "" : " (plain)") + ": " + why, refusedSetting: !!t.thinking && e.status === 400 });
+      notes.push(t.model + ": " + why);
     }
   }
-  const reason = notes.map((n) => n.text).join("; ") || "no time left";
+  const reason = notes.join("; ") || "no time left";
   return res.status(502).json({ error: "AI summary unavailable", reason });
 };
