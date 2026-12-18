@@ -91,3 +91,99 @@ test("snoozed work leaves the ranking but is not lost", () => {
   assert.ok(!s.items.some((i) => i.id === "T8"));
   assert.deepEqual(s.snoozed, ["T8"]);
 });
+
+const { tracks } = require("../js/rules.js");
+test("three launch tracks cover every task exactly once", () => {
+  const tr = tracks(m, DEMO);
+  assert.equal(tr.length, 3);
+  const total = tr.reduce((a, t) => a + t.total, 0);
+  assert.equal(total, DEMO.tasks.length);
+  const ids = tr.flatMap((t) => t.items.map((i) => i.id));
+  assert.equal(new Set(ids).size, ids.length);
+});
+
+test("a track with a Now task is at risk; its next decision is its top task", () => {
+  const build = tracks(m, DEMO).find((t) => t.id === "build");
+  assert.equal(build.status, "risk");
+  assert.equal(build.next.id, build.items[0].id);
+});
+
+test("finishing every task in a track marks it done", () => {
+  const stores = ["T6", "T12"];
+  const m2 = buildModel(DEMO, Object.assign(emptyState(), { done: stores }));
+  assert.equal(tracks(m2, DEMO).find((t) => t.id === "stores").status, "done");
+});
+
+const R2 = require("../js/rules.js");
+test("20 people in 8 teams, every team lists at least one person", () => {
+  assert.equal(DEMO.people.length, 20);
+  assert.equal(Object.keys(m.teams).length, 8);
+  Object.values(m.teams).forEach((t) => assert.ok(DEMO.people.some((p) => p.team === t.name), t.name));
+});
+
+test("job titles: CEO, business analyst, designer, AI developer, social media, marketing", () => {
+  const title = (id) => DEMO.people.find((p) => p.id === id).title;
+  assert.equal(title("varunk"), "Head & CEO");
+  assert.equal(title("varun"), "Business Analyst");
+  assert.equal(title("pooja"), "Product Designer");
+  assert.equal(title("dhruvshree"), "AI Developer");
+  assert.equal(title("anagha"), "Social Media Manager");
+  assert.equal(title("mohit"), "Marketing Manager");
+});
+
+test("every email is unique and the two Varuns do not clash", () => {
+  const email = (p) => p.email || p.name.split(" ")[0].toLowerCase() + "@skillnavora.in";
+  const all = DEMO.people.map(email);
+  assert.equal(new Set(all).size, all.length);
+  assert.equal(email(DEMO.people.find((p) => p.id === "varun")), "varun@skillnavora.in");
+});
+
+test("people status: blocked, holding others up, away, or free", () => {
+  const st = (id) => R2.peopleStatus(m, id).state;
+  assert.equal(st("rohan"), "blocked");        // T3 waits on T1
+  assert.equal(st("neha"), "holding");         // T2 holds up the launch checklist
+  assert.equal(st("pooja"), "blocked");        // her T7 waits on T2, even though T1 holds up four tasks
+  assert.equal(st("anagha"), "away");
+  assert.equal(st("kabir"), "free");
+});
+
+test("a handoff is received by the first teammate who is not away", () => {
+  assert.equal(R2.receiverOf(m, "Design").id, "meera");   // Anagha is away
+  assert.equal(R2.receiverOf(m, "Sales").id, "karan");
+});
+
+test("insights: each has what, evidence, affected, why, next; the biggest knot is named", () => {
+  const list = R2.insights(m, DEMO);
+  assert.ok(list.length >= 3);
+  list.forEach((i) => ["title", "what", "evidence", "affected", "why", "next"].forEach((k) => assert.ok(i[k], i.id + " " + k)));
+  assert.ok(list.some((i) => i.kind === "fact" && /Approve the bundle price/.test(i.title)));
+});
+
+test("delivery figures add up with the model", () => {
+  const d = R2.delivery(m, DEMO);
+  assert.equal(d.kpis.length, 4);
+  assert.match(d.kpis[0].value, /^\d of 3$/);
+  assert.equal(d.knot.id, "T1");
+  assert.ok(d.longest && d.longest.handoff);
+});
+
+test("sources: Slack, Jira, GitHub, Email counts cover their tasks", () => {
+  const s = R2.sourcesSummary(m);
+  assert.deepEqual(s.main.map((x) => x.name), ["Slack", "Jira", "GitHub", "Email"]);
+  const open = s.main.concat(s.more).reduce((a, x) => a + x.open, 0);
+  assert.equal(open, m.items.length);
+  assert.equal(s.main.find((x) => x.name === "Email").key, "Gmail");
+});
+
+test("needs you: managers see unowned and handoff work; members only their own", () => {
+  const v = R2.needsYou(m, "varun").map((i) => i.id);
+  assert.ok(v.includes("T5"));              // unowned
+  assert.ok(R2.needsYou(m, "rohan").every((i) => i.owner === "rohan"));
+});
+
+test("game layer: 10 points a change, 100 a level", () => {
+  assert.deepEqual([R2.xpInfo(0).title, R2.xpInfo(0).level], ["Rookie", 1]);
+  assert.equal(R2.xpInfo(10).level, 2);
+  assert.equal(R2.xpInfo(10).title, "Operator");
+  assert.equal(R2.xpInfo(3).toNext, 70);
+});

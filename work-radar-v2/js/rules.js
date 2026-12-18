@@ -35,7 +35,7 @@ function addDays(iso, n) {
 
 function emptyState() {
   return { done: [], owners: {}, accepted: [], due: {}, escalated: [], flagged: [], resolved: [],
-    hand: {}, snoozed: [], todos: null, created: [], updates: [], away: {}, sources: {}, people: [], undo: null };
+    hand: {}, status: {}, snoozed: [], todos: null, created: [], updates: [], away: {}, sources: {}, people: [], undo: null };
 }
 
 /* Seed data plus what the person has changed on screen. Never changes DEMO itself. */
@@ -48,6 +48,7 @@ function withState(data, state) {
   });
   var tasks = data.tasks.concat(state.created).map(function (t) {
     var c = Object.assign({}, t);
+    if (state.status && state.status[t.id]) c.status = state.status[t.id];
     if (state.done.indexOf(t.id) >= 0) c.status = "done";
     if (t.id in state.owners) c.owner = state.owners[t.id] || null;
     if (t.id in state.due) c.due = state.due[t.id];
@@ -120,7 +121,7 @@ function buildModel(data, state) {
 
     var band = RULES.bands.find(function (b) { return score >= b.min; });
     return {
-      id: t.id, title: t.title, team: t.team, owner: t.owner, due: t.due, status: t.status,
+      id: t.id, track: t.track || "build", title: t.title, team: t.team, owner: t.owner, due: t.due, status: t.status,
       critical: !!t.critical, customer: !!t.customer, handoff: t.handoff || null,
       blocker: blocker ? blocker.id : null, acceptance: t.acceptance || "", evidence: t.evidence || "confirmed",
       source: t.source || "", escalated: t.escalated, flagged: t.flagged,
@@ -150,6 +151,7 @@ function buildModel(data, state) {
     if (t.blockedBy && byId[t.blockedBy] && byId[t.blockedBy].status !== "done") tm.stuck++;
   });
 
+  s.people.forEach(function (pp) { if (!teams[pp.team]) teams[pp.team] = { name: pp.team, open: 0, late: 0, stuck: 0, done: 0 }; });
   var model = {
     today: today, people: people, byId: byId, items: items, bands: bands, downstream: downstream, upstream: upstream,
     health: health, teams: teams, handoffs: handoffs, state: s.state,
@@ -159,6 +161,20 @@ function buildModel(data, state) {
       handoffs: handoffs.length, away: awayN, done: s.tasks.length - open.length }
   };
   return model;
+}
+
+/* One summary per launch track: how much is done, whether it is at risk, and the next decision. */
+function tracks(model, data) {
+  var all = model.items.concat([]);
+  return data.tracks.map(function (tr) {
+    var mine = all.filter(function (i) { return i.track === tr.id; });
+    var done = model.done.filter(function (t) { return (t.track || "build") === tr.id; }).length;
+    var total = mine.length + done + model.snoozed.filter(function (id) { return (model.byId[id].track || "build") === tr.id; }).length;
+    var atRisk = mine.some(function (i) { return i.band === "now"; });
+    var daysLeft = dayDiff(tr.goes_live, model.today);
+    return { id: tr.id, name: tr.name, goes_live: tr.goes_live, daysLeft: daysLeft, owner: tr.owner, items: mine, done: done, total: total,
+      status: !mine.length ? "done" : atRisk ? "risk" : "track", next: mine[0] || null };
+  });
 }
 
 /* Who can see an item. Managers see everything; leads see their team; members see their own work. */
@@ -232,7 +248,120 @@ function whatIf(data, state, personId) {
   };
 }
 
+
+/* ---------- Everything below only reads the model; it never changes anything ---------- */
+
+/* What a person is dealing with: blocked, holding others up, away, or free. */
+function peopleStatus(model, pid) {
+  var p = model.people[pid];
+  var mine = model.items.filter(function (i) { return i.owner === pid; });
+  var blocked = mine.filter(function (i) { return i.blocker || i.flagged; })[0] || null;
+  var holding = mine.filter(function (i) { return i.below.length > 0; })[0] || null;
+  var state = p && p.away ? "away" : blocked ? "blocked" : holding ? "holding" : "free";
+  var task = blocked || holding || null;
+  var on = blocked && blocked.blocker && model.byId[blocked.blocker] ? model.byId[blocked.blocker].owner : null;
+  return { open: mine.length, state: state, task: task, waitingOn: on };
+}
+
+/* The receiving person of a handoff: the first teammate who is not away. */
+function receiverOf(model, team) {
+  var ppl = Object.keys(model.people).map(function (k) { return model.people[k]; }).filter(function (p) { return p.team === team; });
+  return ppl.filter(function (p) { return !p.away; })[0] || ppl[0] || null;
+}
+
+/* Insight cards for the AI brief page: confirmed facts and inferred risks, each with its evidence. */
+function insights(model, data) {
+  var out = [];
+  tracks(model, data).forEach(function (t) {
+    if (t.status !== "risk") return;
+    var urgent = t.items.filter(function (i) { return i.band === "now"; });
+    var late = t.items.filter(function (i) { return i.overdue; });
+    var cust = t.items.filter(function (i) { return i.customer; }).length;
+    out.push({ id: "risk-" + t.id, kind: "risk", title: t.name + " may slip",
+      what: "It goes live in " + t.daysLeft + (t.daysLeft === 1 ? " day" : " days") + " with " + urgent.length + " urgent " + (urgent.length === 1 ? "task" : "tasks") + (late.length ? ", " + late.length + " already overdue" : "") + ".",
+      evidence: t.items.length + " open " + (t.items.length === 1 ? "task" : "tasks") + " scored by the rules; top task " + (t.next ? t.next.id : "none") + " scores " + (t.next ? t.next.score : 0) + ".",
+      affected: t.name, why: cust ? cust + " of its tasks affect customers." : "It holds up the launch date.",
+      next: t.next ? "Start with " + t.next.title + "." : "Nothing open.", owner: t.next ? t.next.owner : t.owner, taskId: t.next ? t.next.id : null });
+  });
+  var chain = model.items.slice().sort(function (a, b) { return b.below.length - a.below.length; })[0];
+  if (chain && chain.below.length >= 2) {
+    out.push({ id: "fact-chain", kind: "fact", title: chain.title + " holds up " + chain.below.length + " tasks",
+      what: "These tasks wait on it, directly or through a chain: " + chain.below.join(", ") + ".", evidence: "Dependency links on " + chain.id + " in the task records.",
+      affected: chain.below.length + " tasks across " + new Set(chain.below.map(function (id) { return model.byId[id].team; })).size + " teams", why: "Finishing it frees every task behind it.",
+      next: "Chase " + (chain.owner && model.people[chain.owner] ? model.people[chain.owner].name : "the owner") + " today.", owner: chain.owner, taskId: chain.id });
+  }
+  if (model.handoffs.length) {
+    var h = model.handoffs.slice().sort(function (a, b) { return String(a.handoff.since).localeCompare(String(b.handoff.since)); })[0];
+    out.push({ id: "fact-handoffs", kind: "fact", title: model.handoffs.length + (model.handoffs.length === 1 ? " handoff is" : " handoffs are") + " waiting for a reply",
+      what: "The oldest is " + h.title + ", sent to " + h.handoff.to + " on " + h.handoff.since + ".", evidence: "Handoff status recorded as " + h.handoff.status + ".",
+      affected: model.handoffs.map(function (i) { return i.handoff.to; }).filter(function (v, k, a) { return a.indexOf(v) === k; }).join(", "), why: "Work does not start until the receiving team accepts it.",
+      next: "Open Handoffs and accept or return each one.", owner: h.owner, taskId: h.id });
+  }
+  if (model.counts.noOwner) {
+    var u = model.items.filter(function (i) { return !i.owner; })[0];
+    out.push({ id: "risk-owner", kind: "risk", title: model.counts.noOwner + (model.counts.noOwner === 1 ? " task has" : " tasks have") + " no owner",
+      what: u.title + " is due " + u.due + " and nobody owns it.", evidence: "Owner field empty on " + u.id + ".", affected: u.team,
+      why: "Work with no owner is the one most likely to be missed.", next: "Give it to " + (freeInTeam(model, u.team) ? model.people[freeInTeam(model, u.team)].name : "someone free") + ".", owner: null, taskId: u.id });
+  }
+  return out;
+}
+
+/* Numbers and answers for the Reports page. */
+function delivery(model, data) {
+  var tr = tracks(model, data);
+  var onTrack = tr.filter(function (t) { return t.status !== "risk"; }).length;
+  var waits = model.handoffs.map(function (i) { return Math.max(0, dayDiff(model.today, i.handoff.since || model.today)); });
+  var avg = waits.length ? Math.round((waits.reduce(function (a, b) { return a + b; }, 0) / waits.length) * 10) / 10 : 0;
+  var blocked = model.items.filter(function (i) { return i.blocker; });
+  var late = model.items.filter(function (i) { return i.overdue; });
+  var lateDays = late.reduce(function (a, i) { return a + Math.max(0, -dayDiff(i.due, model.today)); }, 0);
+  var longest = model.handoffs.slice().sort(function (a, b) { return String(a.handoff.since).localeCompare(String(b.handoff.since)); })[0] || null;
+  var knot = model.items.slice().sort(function (a, b) { return b.below.length - a.below.length; })[0] || null;
+  var busiest = Object.keys(model.people).map(function (k) { return { id: k, n: model.items.filter(function (i) { return i.owner === k; }).length }; }).sort(function (a, b) { return b.n - a.n; })[0];
+  return {
+    kpis: [
+      { label: "Launch tracks on track", value: onTrack + " of " + tr.length, sub: (tr.length - onTrack) + " at risk" },
+      { label: "Average handoff wait", value: avg + (avg === 1 ? " day" : " days"), sub: model.handoffs.length + " handoffs still open" },
+      { label: "Tasks waiting on another task", value: String(blocked.length), sub: "holding up " + (knot ? knot.below.length : 0) + " at the biggest knot" },
+      { label: "Days of delay so far", value: String(lateDays), sub: "across " + late.length + " overdue " + (late.length === 1 ? "task" : "tasks") }
+    ],
+    tracks: tr, longest: longest, knot: knot, busiest: busiest, handoffWaits: model.handoffs.map(function (i, k) { return { id: i.id, title: i.title, days: waits[k], to: i.handoff.to }; })
+  };
+}
+
+/* Where work comes from: a count per tool. "Email" is shown as Gmail in the connected list. */
+var SOURCE_MAIN = ["Slack", "Jira", "GitHub", "Email"];
+var SOURCE_MORE = ["Figma", "Google Sheets", "Drive", "Calendar"];
+function sourceKey(name) { return name === "Email" ? "Gmail" : name; }
+function sourcesSummary(model) {
+  function one(name) {
+    var open = model.items.filter(function (i) { return i.source === name; });
+    var done = model.done.filter(function (t) { return t.source === name; }).length;
+    return { name: name, key: sourceKey(name), open: open.length, now: open.filter(function (i) { return i.band === "now"; }).length, done: done, top: open[0] || null };
+  }
+  return { main: SOURCE_MAIN.map(one), more: SOURCE_MORE.map(one) };
+}
+
+/* Who needs a decision from this person: their own work, handoffs to their team, and unowned work if they lead. */
+function needsYou(model, viewerId) {
+  var v = model.people[viewerId];
+  if (!v) return [];
+  var seen = {}, out = [];
+  function add(i) { if (!seen[i.id] && sees(model, viewerId, i)) { seen[i.id] = true; out.push(i); } }
+  model.items.forEach(function (i) { if (i.owner === viewerId) add(i); });
+  model.items.forEach(function (i) { if (i.handoff && (v.role === "manager" || v.team === i.handoff.to)) add(i); });
+  if (v.role !== "member") model.items.forEach(function (i) { if (!i.owner) add(i); });
+  return out.sort(function (a, b) { return b.score - a.score; });
+}
+
+/* A light game layer: every change you make earns 10 points; 100 points is a level. */
+var LEVELS = ["Rookie", "Operator", "Navigator", "Strategist", "Commander"];
+function xpInfo(changes) {
+  var xp = (changes || 0) * 10, level = 1 + Math.floor(xp / 100);
+  return { xp: xp, level: level, title: LEVELS[Math.min(level - 1, LEVELS.length - 1)], into: xp % 100, toNext: 100 - (xp % 100) };
+}
+
 if (typeof module !== "undefined") module.exports = {
   RULES: RULES, dayDiff: dayDiff, addDays: addDays, emptyState: emptyState, withState: withState,
-  buildModel: buildModel, sees: sees, recoveryPlan: recoveryPlan, applyMoves: applyMoves, whatIf: whatIf
+  buildModel: buildModel, tracks: tracks, peopleStatus: peopleStatus, receiverOf: receiverOf, insights: insights, delivery: delivery, sourcesSummary: sourcesSummary, sourceKey: sourceKey, needsYou: needsYou, xpInfo: xpInfo, sees: sees, recoveryPlan: recoveryPlan, applyMoves: applyMoves, whatIf: whatIf
 };
