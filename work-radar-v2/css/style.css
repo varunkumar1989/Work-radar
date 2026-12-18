@@ -409,3 +409,10 @@ img.av { object-fit: cover; }
 .steps { padding-left: 20px; } .steps li { margin: 8px 0; }
 @media (display-mode: standalone) { .top { padding-top: calc(10px + env(safe-area-inset-top)); } }
 @media (max-width: 1400px) { .tabs { gap: 2px; } .tabs button { padding: 8px 9px; font-size: 14px; } .searchbox input { width: 150px; } }
+
+/* Final brand sizes: "Work Radar" large, "Skillnavora" very small, underneath. */
+.brand strong { font-size: 24px !important; font-weight: 800; line-height: 1.05; letter-spacing: -.02em; }
+.brand small { font-size: 9px !important; letter-spacing: .08em; text-transform: uppercase; line-height: 1.2; }
+.login-brand b { font-size: 30px; line-height: 1.05; }
+.login-brand small { font-size: 9px; letter-spacing: .08em; text-transform: uppercase; opacity: .85; }
+@media (max-width: 560px) { .brand strong { font-size: 20px !important; } .brand small { font-size: 8px !important; } }
