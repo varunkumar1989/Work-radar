@@ -36,16 +36,23 @@ module.exports = async function handler(req, res) {
   const ctx = S.context(m, D);
   const prompt = S.buildPrompt(m, D);
 
-  // The light model is quicker and less often busy. The bigger one is the backup.
-  const models = [process.env.GEMINI_MODEL || "gemini-flash-lite-latest", "gemini-flash-latest"];
-  let failure;
+  // The light models are quicker and less often busy; the bigger one is the backup.
+  // "Thinking" is switched off: it made answers slower than the time limit, and 3 short sentences do not need it.
+  const models = [process.env.GEMINI_MODEL || "gemini-flash-lite-latest", "gemini-2.5-flash-lite", "gemini-flash-latest"];
+  const started = Date.now();
+  const notes = [];
   for (const model of models) {
+    const left = 25000 - (Date.now() - started); // the browser gives up after 28 seconds
+    if (left < 3000) break;
     try {
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "application/json" } }),
-        signal: AbortSignal.timeout(12000)
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { responseMimeType: "application/json", temperature: 0.3, maxOutputTokens: 600, thinkingConfig: { thinkingBudget: 0 } }
+        }),
+        signal: AbortSignal.timeout(Math.min(10000, left))
       });
       if (!r.ok) throw new Error("Gemini answered " + r.status);
       const data = await r.json();
@@ -55,10 +62,11 @@ module.exports = async function handler(req, res) {
       return res.status(200).json({ lines });
     } catch (e) {
       console.error(model + ": " + e.message);
-      failure = e;
+      // A short, safe reason per model to help fix set-up problems. It never includes the key or the AI's text.
+      const why = e.name === "TimeoutError" ? "took too long" : /^(Gemini answered \d+|Answer failed the checks)$/.test(e.message) ? e.message : "unreadable answer";
+      notes.push(model + ": " + why);
     }
   }
-  // A short, safe reason to help fix set-up problems. It never includes the key or the AI's text.
-  const reason = failure.name === "TimeoutError" ? "Gemini took too long" : /^(Gemini answered \d+|Answer failed the checks)$/.test(failure.message) ? failure.message : "Unreadable answer";
+  const reason = notes.join("; ") || "no time left";
   return res.status(502).json({ error: "AI summary unavailable", reason });
 };
