@@ -11,7 +11,7 @@ DESK = [
  ("plan",    "Next, the recovery plan. It suggests up to three moves. Let me apply them. And launch health goes up. If I change my mind, one click undoes it."),
  ("whatif",  "I can also test a risk before it happens. What if Pooja is away? Health drops, because her approvals hold up other teams. Good to know. I'll go back."),
  ("feed",    "Now, the priority feed. Every open task is a card, with the person's picture, their job title, and a score in the corner."),
- ("assign",  "Each card has a status I can change, and buttons to assign, complete, or defer. Let me assign this one to Neha."),
+ ("assign",  "Each card has a status I can change, and buttons to assign, complete, or defer. As the CEO login, I can give any task to anyone: the business analyst, the product designer, the AI developer, or the marketing team. Let me give this one to Neha in finance."),
  ("item",    "And if I open a task, I get the full story. Why it ranks here, point by point. What it waits on, what it holds up, and its history."),
  ("handoffs","Handoffs are where work usually gets lost between teams. Each card shows who's handing over to whom, and how long it's waited. Only the receiving team can accept it, or send it back."),
  ("team",    "The team page shows all twenty of us, and what each person is dealing with right now."),

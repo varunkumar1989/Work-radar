@@ -834,7 +834,7 @@
     sun: svgI("<circle cx='12' cy='12' r='4'/><path d='M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4'/>")
   };
 
-  var VIEWS = [["today", "Today"], ["feed", "Priority feed"], ["handoffs", "Handoffs"], ["team", "Team"], ["brief", "AI brief"], ["reports", "Reports"]];
+  var VIEWS = [["dashboard", "Dashboard"], ["today", "Today"], ["feed", "Priority feed"], ["needs", "Needs you"], ["handoffs", "Handoffs"], ["team", "Team"], ["brief", "AI brief"], ["reports", "Reports"]];
   var TAB_OF = { chain: "feed", item: "feed" };
 
   function render() {
@@ -1123,7 +1123,7 @@
     var btn = function (act, id, icon, text) { return "<button data-act='" + act + "'" + (id ? " data-id='" + id + "'" : "") + "><span class='ico' aria-hidden='true'>" + icon + "</span>" + text + "</button>"; };
     layer.innerHTML = "<div class='modal sheet-wrap' data-act='close-modal'><div class='sheet' role='dialog' aria-modal='true' aria-label='More'>" +
       rest.map(function (v) { return "<button data-view='" + v[0] + "'><span class='ico' aria-hidden='true'>" + ICON[v[0]] + "</span>" + esc(v[1]) + "</button>"; }).join("") +
-      btn("view", "dashboard", ICON.dashboard, "Dashboard") + btn("view", "needs", ICON.needs, "Needs you") + btn("view", "done", ICON.done, "Done & snoozed") + btn("view", "search", ICON.search, "Search") + btn("view", "chain", ICON.chain, "Dependencies") + btn("view", "activity", ICON.activity, "Updates") +
+      btn("view", "done", ICON.done, "Done & snoozed") + btn("view", "search", ICON.search, "Search") + btn("view", "chain", ICON.chain, "Dependencies") + btn("view", "activity", ICON.activity, "Updates") +
       btn("install", "", ICON.phone, "Install the phone app") + btn("theme", "", ICON.moon, "Light / dark") + btn("tour", "", ICON.today, "Quick tour") + btn("reset", "", ICON.more, "Reset demo") + btn("signout", "", ICON.handoffs, "Sign out") + "</div></div>";
   }
 

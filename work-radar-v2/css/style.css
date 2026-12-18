@@ -408,3 +408,4 @@ img.av { object-fit: cover; }
 .appcard small { color: #DCE7FF; } .appcard .btn { background: #fff; color: #1747B8; border-color: #fff; align-self: flex-start; }
 .steps { padding-left: 20px; } .steps li { margin: 8px 0; }
 @media (display-mode: standalone) { .top { padding-top: calc(10px + env(safe-area-inset-top)); } }
+@media (max-width: 1400px) { .tabs { gap: 2px; } .tabs button { padding: 8px 9px; font-size: 14px; } .searchbox input { width: 150px; } }
