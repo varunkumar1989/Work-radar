@@ -1,6 +1,7 @@
 # Work Radar
 
-**Live:** https://work-radar-jxzu.vercel.app
+**Live:** https://work-radar-jxzu.vercel.app  
+**Walkthrough video (5½ min, with voice-over):** https://work-radar-jxzu.vercel.app/video/
 
 A manager's morning view: work from Slack, Jira, GitHub and Email, sorted into **Now, Next and Later**, with a visible reason for each. All data is made up.
 
