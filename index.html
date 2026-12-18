@@ -2,10 +2,11 @@
 <html lang="en" data-theme="light">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#2563EB">
   <title>Work Radar</title>
   <meta name="description" content="A manager's morning view: everything from Slack, Jira, GitHub and Email, sorted into Now, Next and Later.">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%234F46E5'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='white' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='3' fill='white'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%232563EB'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='white' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='3' fill='white'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;450;500;600&display=swap">
   <link rel="stylesheet" href="css/app.css">
@@ -31,9 +32,12 @@
     </div>
   </aside>
   <main id="main" tabindex="-1"></main>
+  <nav id="tabbar" class="tabbar" aria-label="Main"></nav>
+  <div id="more" class="more" hidden><div class="more-back" data-act="more-close"></div><section class="more-sheet" role="dialog" aria-label="More"></section></div>
   <aside id="drawer" class="drawer" aria-label="Item preview" hidden></aside>
   <dialog id="tour" class="tour" aria-label="Quick tour"></dialog>
   <div id="menu" class="menu" role="menu" hidden></div>
+  <div id="cheer" class="cheer" role="status"></div>
   <div id="toast" class="toast" role="status"></div>
   <script src="js/data.js"></script>
   <script src="js/engine.js"></script>

@@ -38,6 +38,7 @@
       const on = r.name === path || (r.name === "item" && path === "feed");
       return `<a href="#/${path}" ${on ? 'aria-current="page"' : ""}>${V.icon(ic)}<span>${label}</span>${counts[path] != null ? `<b>${counts[path]}</b>` : ""}</a>`;
     }).join("");
+    paintTabbar(r, m, counts);
     const banner = ui.demo === "syncfail"
       ? `<div class="banner banner-warn" role="alert">${V.icon("warn")}<span><b>GitHub did not sync.</b> Its items are from 8:15 am and may be out of date.</span><button class="btn" data-act="retry">Try again</button></div>` : "";
     ui.game = game(m);
@@ -62,6 +63,27 @@
     else if (focusKey) { const el = $(`[data-key="${focusKey}"]`); if (el) el.focus({ preventScroll: true }); }
     select();
   }
+
+  /* Phone: five main tabs, and a "More" sheet for the rest. */
+  const MAIN = ["", "feed", "needs", "search"];
+  function paintTabbar(r, m, counts) {
+    const tab = ([path, label, ic]) => {
+      const on = r.name === path || (r.name === "item" && path === "feed");
+      return `<a href="#/${path}" ${on ? 'aria-current="page"' : ""}>${V.icon(ic, 22)}<span>${label}</span>${counts[path] ? `<b>${counts[path]}</b>` : ""}</a>`;
+    };
+    const moreOn = !MAIN.includes(r.name) && r.name !== "item";
+    $("#tabbar").innerHTML = NAV.filter((n) => MAIN.includes(n[0])).map((n) => tab(n[0] === "feed" ? ["feed", "Feed", "feed"] : n)).join("")
+      + `<button type="button" data-act="more" ${moreOn ? 'aria-current="page"' : ""} aria-haspopup="dialog">${V.icon("more", 22)}<span>More</span></button>`;
+    const rest = NAV.filter((n) => !MAIN.includes(n[0]));
+    $(".more-sheet").innerHTML = `<i class="grab"></i><h2>More</h2>
+      <div class="more-list">${rest.map(([path, label, ic]) => `<a href="#/${path}" ${r.name === path ? 'aria-current="page"' : ""}>${V.icon(ic, 20)}<span>${label}</span>${counts[path] != null ? `<b>${counts[path]}</b>` : ""}</a>`).join("")}</div>
+      <p class="more-h">Sources</p>
+      <div class="more-src">${D.sources.map((s) => `<a href="#/feed?source=${s}">${V.icon(s, 16)}<span>${s}</span><b>${m.all.filter((i) => i.source === s && i.status !== "done" && !i.snoozed).length}</b></a>`).join("")}</div>
+      <p class="more-h">Preview a state</p>
+      <div class="more-states">${[["normal", "Normal"], ["syncfail", "Sync error"], ["clear", "All done"]].map(([id, t]) => `<button type="button" data-act="demo" data-id="${id}" aria-pressed="${ui.demo === id}">${t}</button>`).join("")}</div>
+      <div class="more-foot"><button type="button" data-act="theme">${V.icon("moon", 16)}Light / dark</button><button type="button" data-act="tour">Quick tour</button><button type="button" data-act="reset">Reset demo</button></div>`;
+  }
+  const closeMore = () => { const el = $("#more"); if (!el.hidden) { el.hidden = true; document.body.classList.remove("no-scroll"); } };
 
   const hasPane = () => innerWidth >= 1200 && ["feed", "needs"].includes(route().name) && !!$(".pane");
   function drawDrawer(m) {
@@ -122,13 +144,13 @@
   }
   function award(m, before) {
     const g = game(m), got = saved.badges = saved.badges || [];
-    const earn = (id) => { if (got.includes(id)) return; got.push(id); const b = BADGES.find((x) => x[0] === id); setTimeout(() => toast(`${b[1]} Badge unlocked: ${b[2]}`), 1600); burst(60); };
+    const earn = (id) => { if (got.includes(id)) return; got.push(id); const b = BADGES.find((x) => x[0] === id); setTimeout(() => cheer(`${b[1]} Badge unlocked: ${b[2]}`), 1600); burst(60); };
     if (saved.log.length) earn("first");
     if (saved.log.some((e) => e.text.includes("unblocked"))) earn("freed");
     if (saved.log.some((e) => e.text.startsWith("Recovery plan"))) earn("planner");
     if (!m.bands.now.length) earn("clear");
     if (g.streak >= 3) earn("combo");
-    if (g.level > before.level) setTimeout(() => toast(`⭐ Level up! You are now level ${g.level}: ${g.title}`), 800);
+    if (g.level > before.level) setTimeout(() => cheer(`⭐ Level up! You are now level ${g.level}: ${g.title}`), 800);
     save();
   }
   // Confetti, made of small coloured pieces. Skipped when the person prefers less motion.
@@ -182,6 +204,13 @@
     save(); render(); toast("Undone · " + e.id);
   }
 
+  // Celebrations get their own spot at the top, so they never push away an Undo button.
+  let cheerTimer;
+  function cheer(text) {
+    const c = $("#cheer");
+    c.textContent = text; c.classList.add("show");
+    clearTimeout(cheerTimer); cheerTimer = setTimeout(() => c.classList.remove("show"), 3200);
+  }
   let toastTimer;
   function toast(text, onUndo) {
     const t = $("#toast");
@@ -233,7 +262,7 @@
     },
     reopen: (b) => change(b.dataset.id, { status: "todo", doneAt: null }, "Reopened"),
     undo: (b) => undo(+b.dataset.n),
-    reset: () => { saved.changes = {}; saved.log = []; saved.badges = []; save(); render(); toast("Demo reset to the start"); },
+    reset: () => { closeMore(); saved.changes = {}; saved.log = []; saved.badges = []; save(); render(); toast("Demo reset to the start"); },
     step: (b) => change(b.dataset.id, { owner: b.dataset.who }, "Assigned to " + D.people.find((p) => p.id === b.dataset.who).name),
     "apply-plan": () => { const steps = E.plan(model()); if (steps.length) changeMany(steps.map((s) => ({ id: s.id, patch: { owner: s.owner } })), `Recovery plan applied, ${steps.length} moves`); },
     nudge: async (b) => {
@@ -242,10 +271,12 @@
       catch (e) { window.prompt("Copy your message:", msg.text); }
     },
     back: () => { if (steps > 0) history.back(); else location.hash = "#/feed"; },
-    tour: () => startTour(),
+    tour: () => { closeMore(); startTour(); },
+    more: () => { $("#more").hidden = false; document.body.classList.add("no-scroll"); $(".more-list a, .more-sheet button").focus(); },
+    "more-close": closeMore,
     "tour-next": () => { tourStep++; paintTour(); },
     "tour-end": () => $("#tour").close(),
-    demo: (b) => { ui.demo = b.dataset.id; render(); },
+    demo: (b) => { ui.demo = b.dataset.id; closeMore(); render(); },
     tab: (b) => { ui.tab = b.dataset.id; render(); },
     whatif: (b) => { ui.whatIf = b.dataset.id; render(); },
     skip: (b) => { ui.skipped.push(b.dataset.id); render(); },
@@ -290,7 +321,7 @@
   document.addEventListener("keydown", (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); location.hash = "#/search"; const q = $("#q"); if (q) q.focus(); return; }
     if (e.key === "Enter" && e.target.id === "q") { const first = $("#results [data-row]"); if (first) location.hash = "#/item/" + first.dataset.row; return; }
-    if (e.key === "Escape") { if ($("#menu").hidden && ui.drawer) ACT["close-drawer"](); return closeMenu(true); }
+    if (e.key === "Escape") { closeMore(); if ($("#menu").hidden && ui.drawer) ACT["close-drawer"](); return closeMenu(true); }
     if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || !$("#menu").hidden) return;
     if (e.key === "?") return startTour();
     if (e.key === "z" && saved.log.length) return undo(0);
@@ -310,7 +341,7 @@
   });
 
   window.addEventListener("hashchange", () => {
-    steps++; closeMenu();
+    steps++; closeMenu(); closeMore();
     const moved = screenKey() !== shown;
     if (moved) ui.drawer = null;
     render(moved);

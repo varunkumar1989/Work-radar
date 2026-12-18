@@ -4,3 +4,18 @@ CLAUDE.local.md
 .env.*
 *.pem
 *.key
+
+# Walkthrough video project (large files)
+walkthrough/node_modules/
+walkthrough/assets/
+walkthrough/renders/
+walkthrough/rec/
+walkthrough/*.mp4
+walkthrough/full/clips/
+walkthrough/full/slides/
+walkthrough/full/audio/
+walkthrough/full/shots/
+walkthrough/full/*.mp4
+walkthrough/full/*.png
+walkthrough/full/*.log
+walkthrough/full/list.txt

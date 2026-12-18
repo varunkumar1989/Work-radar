@@ -5,6 +5,7 @@
 A manager's morning view: work from Slack, Jira, GitHub and Email, sorted into **Now, Next and Later**, with a visible reason for each. All data is made up.
 
 - **Open it:** double-click `index.html`. No install.
+- **On a phone:** open the live link. Bottom tab bar, a More sheet, and no sideways scrolling at 375 px wide.
 - **Test it:** `node --test test/*.test.js`
 
 ## Documents
@@ -12,6 +13,8 @@ A manager's morning view: work from Slack, Jira, GitHub and Email, sorted into *
 - [Product requirements](docs/PRD.md)
 - [Design system](design/DESIGN.md) and [Stitch prompts](design/STITCH_PROMPTS.md)
 - [AI workflow](docs/AI_WORKFLOW.md)
+- [Screens, desktop and phone](design/screens/) (screenshots of the built app)
+- Walkthrough videos (voice-over, free tools): `walkthrough/Work-Radar-Walkthrough.mp4` (90 s demo) and `walkthrough/full/Work-Radar-Full-Walkthrough.mp4` (4.5 min, how it was built). Rebuild with `walkthrough/full/build_full.py`.
 
 ## Two-minute demo
 1. **Today:** read the headline and health score, then point at the radar: closer to the centre is more urgent.
