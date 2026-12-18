@@ -356,3 +356,17 @@ body.no-scroll { overflow: hidden; }
   .board thead th:first-child { width: 27%; text-align: left; padding-left: 4px; }
   .columns .radar-box { width: 100%; max-width: none; align-self: stretch; }
 }
+
+/* ---------- Morning summary card ---------- */
+.summary { background: linear-gradient(120deg, var(--brand-soft), var(--card) 60%); }
+.summary .card-head { align-items: center; gap: 12px; flex-wrap: wrap; }
+.summary h2 { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0; }
+.chip-ai { background: var(--brand-soft); color: var(--brand); border-color: transparent; }
+.sum-list { margin: 10px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; }
+.sum-list li::marker { color: var(--brand); font-weight: 700; }
+.chips { display: inline-flex; gap: 4px; flex-wrap: wrap; vertical-align: middle; }
+.summary .note { display: flex; gap: 6px; align-items: center; color: var(--muted); font-size: 12px; margin: 10px 0 0; }
+.skel i { display: block; height: 11px; margin: 12px 0; border-radius: 6px; background: var(--line); animation: pulse 1.1s infinite alternate; }
+.skel i:nth-child(2) { width: 82%; } .skel i:nth-child(3) { width: 64%; }
+@keyframes pulse { to { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .skel i { animation: none; } }

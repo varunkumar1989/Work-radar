@@ -6,6 +6,7 @@ A manager's morning view: work from Slack, Jira, GitHub and Email, sorted into *
 
 - **Open it:** double-click `index.html`. No install.
 - **On a phone:** open the live link. Bottom tab bar, a More sheet, and no sideways scrolling at 375 px wide.
+- **AI summary:** Today shows a 3-sentence summary written by Google Gemini (free tier) from the top 10 ranked items. Fixed rules still rank the work. Every sentence is checked in code first; if a check fails, the AI is down or no key is set, you see a summary "Written by rules". To turn the AI on, add a free key from Google AI Studio as `GEMINI_API_KEY` in the Vercel project's Environment Variables. Never put the key in a file.
 - **Test it:** `node --test test/*.test.js`
 
 ## Documents

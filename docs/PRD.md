@@ -58,7 +58,7 @@ Targets are starting assumptions, to be checked with real users.
 
 - One web app, desktop and mobile, with no sign-in.
 - Realistic made-up data standing in for Slack, Jira, GitHub and Email.
-- Dashboard, priority feed (*Now / Next / Later*), search and item detail.
+- Dashboard with an **AI-written morning summary** (checked in code before it is shown), priority feed (*Now / Next / Later*), search and item detail.
 - Actions: assign, mark done, snooze, each with undo.
 - Empty and error states.
 
@@ -75,7 +75,7 @@ Targets are starting assumptions, to be checked with real users.
 
 - Managers will connect their tools if setup is read-only and quick (not tested in version 1).
 - Due date, severity, blocked time, waiting people and ownership are enough to order work sensibly.
-- Users trust a visible, fixed set of rules more than an order chosen by AI. So **fixed rules rank the work.**
+- Users trust a visible, fixed set of rules more than an order chosen by AI. So **fixed rules rank the work.** The AI only writes three short sentences about the top 10 ranked items and never reorders anything. Every sentence is checked in code (real item ids, days that match due dates and the Monday 21 December launch) before it is shown; otherwise the app shows a summary written by the rules.
 - Three groups are easier to act on than one long ranked list.
 - Made-up data is enough to judge usefulness at this stage.
 
@@ -84,14 +84,14 @@ Targets are starting assumptions, to be checked with real users.
 | Must-have | Nice-to-have |
 |---|---|
 | Dashboard with headline counts, radar and top 3 | Team load view |
-| Copy-ready standup update | AI-written morning summary (tried, then removed from version 1) |
-| Priority feed in *Now / Next / Later* | Point-by-point "why it ranks here" breakdown |
-| Plain-language reason on every item | Keyboard shortcuts |
-| Search with filters | Activity log |
-| Item detail with history | Dark mode |
-| Assign, mark done, snooze, undo | Launch progress tracker |
-| Empty and error states | Launch health score with each penalty shown |
-| Routine updates kept out of the feed | Recovery plan: suggested moves, previewed, then applied |
-| | What-if preview, blocker chains and team board |
+| Copy-ready standup update | Point-by-point "why it ranks here" breakdown |
+| **AI-written morning summary, checked in code, with a rules-written fallback** | Game layer: XP, levels, quests and badges |
+| Priority feed in *Now / Next / Later* | Keyboard shortcuts |
+| Plain-language reason on every item | Activity log |
+| Search with filters | Dark mode |
+| Item detail with history | Launch progress tracker |
+| Assign, mark done, snooze, undo | Launch health score with each penalty shown |
+| Empty and error states | Recovery plan: suggested moves, previewed, then applied |
+| Routine updates kept out of the feed | What-if preview, blocker chains and team board |
 | | Focus mode and side-panel preview |
 | | Real tool connections (after version 1) |

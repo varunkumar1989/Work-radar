@@ -135,6 +135,27 @@
   /* ---------- Screens ---------- */
   const first2 = (m, id) => (m.people[id] ? esc(first(m.people[id])) : "No owner");
 
+  /* ---------- Morning summary: AI-written and checked, or written by the rules ---------- */
+  const summarySig = (m) => m.active.map((i) => i.id + i.owner + i.status).join("|");
+  V.summarySig = summarySig;
+  V.summaryCard = (m, s) => {
+    const loading = s.status === "idle" || s.status === "loading";
+    const ai = s.status === "ai";
+    const lines = ai ? s.lines.filter((l) => l.ids.some((id) => m.byId[id] && m.byId[id].status !== "done")) : WR_SUMMARY.ruleSummary(m);
+    const stale = ai && s.sig !== summarySig(m);
+    const label = loading ? "Writing…" : ai ? "AI-written · checked" : "Written by rules";
+    return `<section class="card summary" id="summary" aria-busy="${loading}" aria-label="Morning summary">
+      <div class="card-head">
+        <h2>Morning summary <span class="chip ${ai ? "chip-ai" : ""}">${label}</span></h2>
+        <button class="btn" data-act="summary" data-key="sum" ${loading ? "disabled" : ""}>Refresh</button>
+      </div>
+      ${loading ? '<div class="skel" role="status" aria-label="Writing the summary"><i></i><i></i><i></i></div>'
+        : `<ol class="sum-list">${lines.map((l) => `<li><span>${esc(l.text)}</span> <span class="chips">${l.ids.map(idChip).join("")}</span></li>`).join("")}</ol>`}
+      ${s.status === "rules" && s.why ? `<p class="note">${icon("warn", 14)} ${esc(s.why)}</p>` : ""}
+      ${stale ? '<p class="note">Things have changed since this was written. Press Refresh.</p>' : ""}
+    </section>`;
+  };
+
   function hero(m) {
     const h = m.health, now = m.bands.now.length;
     const tone = h.score >= 75 ? "ok" : h.score >= 50 ? "warn" : "bad";
@@ -293,7 +314,7 @@
     const panel = ui.tab === "team" ? `<div class="split">${board(m)}${workload(m)}</div>`
       : ui.tab === "risk" ? `${whatIfCard(m, ui)}<div class="split split-even">${chains(m)}${funnel(m)}</div>`
       : `<div class="split split-even">${topFive(m)}${needsCard(m)}</div>`;
-    return hero(m) + tiles(m) + `<div class="columns"><div class="column">` + planCard(m) +
+    return hero(m) + V.summaryCard(m, ui.summary || { status: "idle" }) + tiles(m) + `<div class="columns"><div class="column">` + planCard(m) +
       `<div class="segmented" role="tablist" aria-label="More detail">${DASH.map(([id, label]) => `<button role="tab" aria-selected="${ui.tab === id}" data-act="tab" data-id="${id}" data-key="tab-${id}">${label}</button>`).join("")}</div>
       <div class="panel" role="tabpanel">${panel}</div>` + (ui.log.length ? didCard(m, ui) : "") + `</div>${rail(m, ui)}</div>`;
   };
@@ -466,6 +487,7 @@
       <section class="card"><h2>The points</h2><ul class="why">${Object.values(E.RULES).map((r) => `<li><span>${r.label}</span><b>+${r.points}</b></li>`).join("")}</ul></section>
       <section class="card"><h2>You stay in control</h2>
         <p>The rules only order the work. Assigning, finishing and snoozing are your own clicks, and each has Undo. The app never messages anyone.</p>
+        <h2>What the AI does</h2><p>The morning summary is written by AI from the top 10 items. It never ranks, assigns, closes or messages anyone. The app checks every sentence (real items, correct days) before showing it, and otherwise shows a summary written by the rules.</p>
         <h2>About the data</h2><p>Kiteline, its team and every message are made up. No real Slack, Jira, GitHub or Email is connected.</p></section>
     </div>`;
 

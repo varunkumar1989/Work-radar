@@ -9,7 +9,7 @@
   try { Object.assign(saved, JSON.parse(localStorage.getItem(STORE)) || {}); } catch (e) {}
   const save = () => { try { localStorage.setItem(STORE, JSON.stringify(saved)); } catch (e) {} };
 
-  const ui = { tab: "priorities", whatIf: "", skipped: [], drawer: null, demo: "normal", search: { q: "", source: "", owner: "", status: "" }, sel: -1, get log() { return saved.log; } };
+  const ui = { tab: "priorities", whatIf: "", skipped: [], drawer: null, demo: "normal", search: { q: "", source: "", owner: "", status: "" }, summary: { status: "idle", lines: [] }, sel: -1, get log() { return saved.log; } };
 
   // What the screens are showing, including a previewed state.
   function changesNow() {
@@ -62,6 +62,38 @@
     if (moved) { ui.sel = -1; window.scrollTo(0, 0); if (title && r.name !== "search") title.focus({ preventScroll: true }); if (r.name === "search") $("#q").focus(); }
     else if (focusKey) { const el = $(`[data-key="${focusKey}"]`); if (el) el.focus({ preventScroll: true }); }
     select();
+    if (r.name === "" && ui.summary.status === "idle") askAI(false);
+  }
+
+  /* ---------- Morning summary: AI-written and checked, or written by the rules ---------- */
+  // One AI result is kept per day in this browser, so the free quota is not used up.
+  const S = window.WR_SUMMARY;
+  const dayKey = () => new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 10);
+  const paintSummary = () => { const el = $("#summary"); if (el) el.outerHTML = V.summaryCard(model(), ui.summary); };
+  const useRules = (why) => { ui.summary = { status: "rules", lines: [], why }; paintSummary(); };
+  async function askAI(refresh) {
+    if (ui.summary.status === "loading") return;
+    if (ui.demo !== "normal") return useRules("");
+    const m = model(), ctx = S.context(m, D);
+    const kept = saved.summary;
+    if (!refresh && kept && kept.day === dayKey()) {
+      const lines = S.checkSummary({ lines: kept.lines }, ctx);       // check again, in case the rules changed
+      if (lines) { ui.summary = { status: "ai", lines, sig: kept.sig }; return paintSummary(); }
+    }
+    if (!location.protocol.startsWith("http")) return useRules("The AI is not available when the file is opened directly, so this one is written by the rules.");
+    ui.summary = { status: "loading", lines: [] }; paintSummary();
+    try {
+      const res = await fetch("api/summary", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ changes: saved.changes }), signal: AbortSignal.timeout(28000) });
+      if (!res.ok) throw new Error(res.status);
+      const lines = S.checkSummary(await res.json(), ctx);
+      if (!lines) throw new Error("bad answer");
+      saved.summary = { day: dayKey(), lines, sig: V.summarySig(m) }; save();
+      ui.summary = { status: "ai", lines, sig: saved.summary.sig };
+      paintSummary();
+    } catch (e) {
+      useRules("The AI summary is unavailable right now, so this one is written by the rules.");
+    }
   }
 
   /* Phone: five main tabs, and a "More" sheet for the rest. */
@@ -262,7 +294,7 @@
     },
     reopen: (b) => change(b.dataset.id, { status: "todo", doneAt: null }, "Reopened"),
     undo: (b) => undo(+b.dataset.n),
-    reset: () => { closeMore(); saved.changes = {}; saved.log = []; saved.badges = []; save(); render(); toast("Demo reset to the start"); },
+    reset: () => { closeMore(); saved.changes = {}; saved.log = []; saved.badges = []; saved.summary = null; ui.summary = { status: "idle", lines: [] }; save(); render(); toast("Demo reset to the start"); },
     step: (b) => change(b.dataset.id, { owner: b.dataset.who }, "Assigned to " + D.people.find((p) => p.id === b.dataset.who).name),
     "apply-plan": () => { const steps = E.plan(model()); if (steps.length) changeMany(steps.map((s) => ({ id: s.id, patch: { owner: s.owner } })), `Recovery plan applied, ${steps.length} moves`); },
     nudge: async (b) => {
@@ -276,13 +308,14 @@
     "more-close": closeMore,
     "tour-next": () => { tourStep++; paintTour(); },
     "tour-end": () => $("#tour").close(),
-    demo: (b) => { ui.demo = b.dataset.id; closeMore(); render(); },
+    demo: (b) => { ui.demo = b.dataset.id; ui.summary = { status: "idle", lines: [] }; closeMore(); render(); },
+    summary: () => askAI(true),
     tab: (b) => { ui.tab = b.dataset.id; render(); },
     whatif: (b) => { ui.whatIf = b.dataset.id; render(); },
     skip: (b) => { ui.skipped.push(b.dataset.id); render(); },
     "restart-focus": () => { ui.skipped = []; render(); },
     "close-drawer": () => { ui.drawer = null; drawDrawer(model()); },
-    retry: () => { ui.demo = "normal"; render(); toast("GitHub synced"); },
+    retry: () => { ui.demo = "normal"; ui.summary = { status: "idle", lines: [] }; render(); toast("GitHub synced"); },
     standup: async () => {
       const text = E.standupText(model());
       try { await navigator.clipboard.writeText(text); toast("Standup update copied"); }
