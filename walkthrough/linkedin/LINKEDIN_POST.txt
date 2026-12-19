@@ -1,0 +1,21 @@
+I built Work Radar, a morning view for managers.
+
+Every day a manager checks Slack, Jira, GitHub, email, calendar and docs just to answer one question: what needs me today? Work Radar brings it into one place and sorts everything into Now, Next and Later.
+
+What's inside:
+- A priority feed where every score lists its points, so you can see why something is at the top
+- Launch tracks with the next decision for each track
+- A recovery plan with undo, and a what-if for when someone is away
+- Handoffs between teams: accept, request changes, resubmit
+- A dashboard showing where the work comes from
+- A phone app you can install from the menu, which also works offline
+
+How AI is used: it writes a short three-sentence brief. The rules decide the order, and code checks every sentence before you see it.
+
+Built with Claude Code, with a product manager's decisions on scope, rules and design.
+
+Listen to the 1-minute audio walkthrough, or try it yourself:
+Live app: https://work-radar-jxzu.vercel.app/work-radar-v2/
+Walkthrough video: https://work-radar-jxzu.vercel.app/work-radar-v2/video/
+
+#ProductManagement #AI #ClaudeCode #Productivity #Managers #BuildInPublic

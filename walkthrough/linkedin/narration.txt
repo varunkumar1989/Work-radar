@@ -1,0 +1,11 @@
+Hi, I'm Varun. This is Work Radar, a product I built under Skillnavora. It answers one question for a manager every morning: what needs me today?
+
+Most of us check six tools to find out. Slack, Jira, GitHub, email, calendar and docs. Work Radar reads them in one place and sorts everything into Now, Next and Later.
+
+Every score lists its points, so you can check why something is at the top. The AI only writes a short three-sentence brief. The fixed rules decide the order, and code checks every sentence before you see it.
+
+You can see the launch tracks, the recovery plan with undo, the priority feed with status and assign, handoffs between teams, and a dashboard that shows where the work comes from.
+
+It also installs on your phone from the menu, and it works offline.
+
+Try it at the link below, and watch the full walkthrough there. Thanks for listening.
