@@ -55,6 +55,14 @@ var DEMO = {
     { id: "T12", track: "stores", title: "Confirm support rota for launch week", team: "Support", owner: "dhruvshree", due: "2026-12-20", status: "todo", handoff: { to: "Product", since: "2026-12-18", status: "submitted" }, source: "Calendar", evidence: "confirmed" }
   ],
 
+  /* Today's meetings. "raise" is the task each meeting should move forward. */
+  meetings: [
+    { time: "09:30", title: "Standup", who: "Team", state: "done" },
+    { time: "11:00", title: "Payments sync", who: "Archit Chaudhary +4, You", raise: "T2", state: "next" },
+    { time: "13:00", title: "1:1 with Pooja Kulkarni", who: "Pooja Kulkarni, You", raise: "T7", state: "" },
+    { time: "15:00", title: "Release review", who: "Ines Costa (Finance) +1, You", raise: "T1", state: "" }
+  ],
+
   todos: [
     { id: "d1", text: "Reply to Pooja about the price", done: false },
     { id: "d2", text: "Check the coupon fix on staging", done: false },
